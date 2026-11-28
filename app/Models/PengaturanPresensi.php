@@ -16,6 +16,11 @@ use Illuminate\Support\Carbon;
  * @property string $jam_mulai
  * @property string $jam_selesai
  * @property bool $wajib_foto
+ * @property string $mode_presensi_kelas
+ * @property string $mode_presensi_ibadah
+ * @property string $jam_pulang_mulai
+ * @property string $jam_pulang_jumat
+ * @property bool $auto_alfa_aktif
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -28,9 +33,19 @@ use Illuminate\Support\Carbon;
     'jam_mulai',
     'jam_selesai',
     'wajib_foto',
+    'mode_presensi_kelas',
+    'mode_presensi_ibadah',
+    'jam_pulang_mulai',
+    'jam_pulang_jumat',
+    'auto_alfa_aktif',
 ])]
 class PengaturanPresensi extends Model
 {
+    public const array MODE_OPSI = [
+        'konvensional' => 'Konvensional (Input Guru / Piket)',
+        'digital' => 'Digital (RFID / QR / Fingerprint)',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -39,6 +54,7 @@ class PengaturanPresensi extends Model
             'longitude' => 'float',
             'radius_meter' => 'integer',
             'wajib_foto' => 'boolean',
+            'auto_alfa_aktif' => 'boolean',
         ];
     }
 
@@ -51,6 +67,11 @@ class PengaturanPresensi extends Model
             'jam_mulai' => '06:00',
             'jam_selesai' => '08:30',
             'wajib_foto' => true,
+            'mode_presensi_kelas' => 'konvensional',
+            'mode_presensi_ibadah' => 'konvensional',
+            'jam_pulang_mulai' => '13:30',
+            'jam_pulang_jumat' => '09:30',
+            'auto_alfa_aktif' => false,
         ]);
     }
 }

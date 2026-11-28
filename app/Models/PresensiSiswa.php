@@ -14,6 +14,10 @@ use Illuminate\Support\Carbon;
  * @property int $pencatat_id
  * @property int $kelas_id
  * @property string $status
+ * @property string|null $jam_masuk
+ * @property string|null $jam_pulang
+ * @property string|null $metode_masuk
+ * @property string|null $metode_pulang
  * @property int $terlambat_menit
  * @property string|null $catatan
  * @property Carbon $tanggal

@@ -7,6 +7,8 @@ use App\Enums\Semester;
 use App\Models\Gtk;
 use App\Models\Jadwal;
 use App\Models\JurnalMengajar;
+use App\Models\PengaturanPresensi;
+use App\Models\PresensiGtk;
 use App\Models\User;
 use App\Services\Jadwal\PolaJam;
 use Illuminate\Support\Carbon;
@@ -128,7 +130,21 @@ class PertemuanMengajar
                 throw ValidationException::withMessages(['alasan' => 'Isi alasan koreksi untuk mengubah jurnal tersimpan.']);
             }
             if ($own && $pelaksana === (int) $item['guru_id'] && $tanggal === AksesHarian::hariIni()) {
-                app(PresensiHarian::class)->gtk($user, Gtk::query()->findOrFail($pelaksana), $tanggal, 'hadir');
+                $pengaturan = PengaturanPresensi::aktif();
+                $sudahPresensiGtk = PresensiGtk::query()
+                    ->where('gtk_id', $pelaksana)
+                    ->whereDate('tanggal', $tanggal)
+                    ->exists();
+
+                if ($pengaturan->aktif && ! $sudahPresensiGtk) {
+                    throw ValidationException::withMessages([
+                        'presensi_gtk' => 'Anda belum melakukan Presensi GTK hari ini. Silakan presensi lokasi & foto terlebih dahulu.',
+                    ]);
+                }
+
+                if (! $sudahPresensiGtk) {
+                    app(PresensiHarian::class)->gtk($user, Gtk::query()->findOrFail($pelaksana), $tanggal, 'hadir');
+                }
             }
             $record->hadir_pada = $record->hadir_pada ?? ($status === 'tidak_terlaksana' ? null : now());
             $record->pencatat_id = $user->id;

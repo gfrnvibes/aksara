@@ -11,6 +11,7 @@ use App\Models\PembagianMengajar;
 use App\Models\PerangkatAjar;
 use App\Models\ProgramSemester;
 use App\Models\ProgramTahunan;
+use App\Models\Siswa;
 use App\Models\TahunAjaran;
 use App\Models\User;
 use App\Services\Harian\AksesHarian;
@@ -86,23 +87,122 @@ class GuruPerangkatController extends Controller
                     ->values()
                     ->all();
 
+                $anggota = AnggotaOrganisasi::query()
+                    ->with(['siswa:id,nama_lengkap,nis,kelas_id', 'siswa.kelas:id,nama'])
+                    ->where('ekstrakurikuler_id', $item->id)
+                    ->when($tahunAktif !== null, fn ($q) => $q->where('tahun_ajaran_id', $tahunAktif->id))
+                    ->orderBy('jabatan')
+                    ->orderBy('id')
+                    ->get()
+                    ->map(fn (AnggotaOrganisasi $a): array => [
+                        'id' => $a->id,
+                        'siswa_id' => $a->siswa_id,
+                        'nama' => $a->siswa?->nama_lengkap ?? '-',
+                        'nis' => $a->siswa?->nis,
+                        'kelas' => $a->siswa?->kelas?->nama ?? '-',
+                        'jabatan' => $a->jabatan ?: 'Anggota',
+                        'catatan' => $a->catatan,
+                    ])
+                    ->values()
+                    ->all();
+
                 return [
                     'id' => $item->id,
                     'nama' => $item->nama,
-                    'anggota_count' => AnggotaOrganisasi::query()
-                        ->where('ekstrakurikuler_id', $item->id)
-                        ->when($tahunAktif !== null, fn ($q) => $q->where('tahun_ajaran_id', $tahunAktif->id))
-                        ->count(),
+                    'anggota_count' => count($anggota),
+                    'anggota' => $anggota,
                     'kegiatan' => $kegiatan,
                 ];
             })
             ->values()
             ->all();
 
+        $siswaOpsi = Siswa::query()
+            ->aktif()
+            ->with('kelas:id,nama')
+            ->orderBy('nama_lengkap')
+            ->get(['id', 'nama_lengkap', 'nis', 'kelas_id'])
+            ->map(fn (Siswa $s): array => [
+                'id' => $s->id,
+                'nama' => $s->nama_lengkap,
+                'nis' => $s->nis,
+                'kelas' => $s->kelas?->nama ?? '-',
+            ])
+            ->values()
+            ->all();
+
         return response()->json([
             'tanggal' => AksesHarian::hariIni(),
             'ekskul' => $ekskul,
+            'siswa_opsi' => $siswaOpsi,
         ]);
+    }
+
+    public function organisasiAnggotaStore(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User && $user->gtk !== null && $user->gtk->is_aktif, 403);
+        Filament::setCurrentPanel('guru');
+
+        $data = $request->validate([
+            'ekstrakurikuler_id' => ['required', 'integer', 'exists:ekstrakurikulers,id'],
+            'siswa_id' => ['required', 'integer', 'exists:siswas,id'],
+            'jabatan' => ['nullable', 'string', 'max:100'],
+            'catatan' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        abort_unless($user->gtk->ekskulBinaan()->whereKey((int) $data['ekstrakurikuler_id'])->exists(), 403);
+        $tahunAktif = TahunAjaran::query()->where('is_aktif', true)->firstOrFail();
+
+        AnggotaOrganisasi::query()->updateOrCreate(
+            [
+                'ekstrakurikuler_id' => (int) $data['ekstrakurikuler_id'],
+                'tahun_ajaran_id' => $tahunAktif->id,
+                'siswa_id' => (int) $data['siswa_id'],
+            ],
+            [
+                'jabatan' => filled($data['jabatan'] ?? null) ? trim((string) $data['jabatan']) : 'Anggota',
+                'catatan' => filled($data['catatan'] ?? null) ? trim((string) $data['catatan']) : null,
+            ],
+        );
+
+        return response()->json(['message' => 'Anggota ekstrakurikuler tersimpan.']);
+    }
+
+    public function organisasiAnggotaUpdate(Request $request, int $id): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User && $user->gtk !== null && $user->gtk->is_aktif, 403);
+        Filament::setCurrentPanel('guru');
+
+        $anggota = AnggotaOrganisasi::query()->findOrFail($id);
+        abort_unless($user->gtk->ekskulBinaan()->whereKey($anggota->ekstrakurikuler_id)->exists(), 403);
+
+        $data = $request->validate([
+            'jabatan' => ['required', 'string', 'max:100'],
+            'catatan' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $anggota->update([
+            'jabatan' => trim((string) $data['jabatan']),
+            'catatan' => filled($data['catatan'] ?? null) ? trim((string) $data['catatan']) : null,
+        ]);
+
+        return response()->json(['message' => 'Data anggota diperbarui.']);
+    }
+
+    public function organisasiAnggotaDestroy(Request $request, int $id): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User && $user->gtk !== null && $user->gtk->is_aktif, 403);
+        Filament::setCurrentPanel('guru');
+
+        $anggota = AnggotaOrganisasi::query()->findOrFail($id);
+        abort_unless($user->gtk->ekskulBinaan()->whereKey($anggota->ekstrakurikuler_id)->exists(), 403);
+
+        $anggota->delete();
+
+        return response()->json(['message' => 'Anggota dikeluarkan dari ekstrakurikuler.']);
     }
 
     public function organisasiKegiatanStore(Request $request): JsonResponse

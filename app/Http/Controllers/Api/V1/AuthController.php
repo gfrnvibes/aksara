@@ -4,12 +4,16 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\Semester;
 use App\Http\Controllers\Controller;
+use App\Models\Ekstrakurikuler;
+use App\Models\Kelas;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
 use App\Models\User;
+use App\Services\Harian\AksesHarian;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -140,13 +144,63 @@ class AuthController extends Controller
     /** @return array<string, mixed> */
     protected function profilPayload(User $user): array
     {
-        $user->loadMissing(['gtk', 'siswa.kelas']);
+        $user->loadMissing([
+            'gtk.kelasPerwalian' => fn ($q) => $q->aktif()->orderBy('nama'),
+            'gtk.ekstrakurikulerBinaan' => fn ($q) => $q->where('is_aktif', true)->orderBy('nama'),
+            'siswa.kelas',
+            'roles',
+        ]);
         $tahun = TahunAjaran::query()->where('is_aktif', true)->first();
+        $gtkId = $user->gtk?->id;
+        $isGtkAktif = $user->gtk !== null && $user->gtk->is_aktif;
+
+        $akses = [
+            'wali_kelas' => $isGtkAktif && ($user->gtk?->kelasPerwalian->isNotEmpty() ?? false),
+            'piket' => $isGtkAktif && AksesHarian::ditugaskanPiket($user, AksesHarian::hariIni()),
+            'pembina_ekskul' => $isGtkAktif && (
+                $user->hasRole('pembina_organisasi')
+                || ($user->gtk?->ekstrakurikulerBinaan->isNotEmpty() ?? false)
+            ),
+        ];
+
+        $jabatanList = [];
+        if ($user->gtk !== null) {
+            if (filled($user->gtk->jabatan)) {
+                foreach (explode(',', $user->gtk->jabatan) as $bagian) {
+                    $trimmed = trim($bagian);
+                    if ($trimmed !== '' && ! in_array(mb_strtolower($trimmed), ['guru', 'guru mata pelajaran'], true)) {
+                        $jabatanList[] = $trimmed;
+                    }
+                }
+            }
+            foreach ($user->gtk->kelasPerwalian as $kelas) {
+                $jabatanList[] = "Wali Kelas {$kelas->nama}";
+            }
+            foreach ($user->gtk->ekstrakurikulerBinaan as $ekskul) {
+                $jabatanList[] = "Pembina {$ekskul->nama}";
+            }
+            foreach ($user->roles as $role) {
+                $label = Str::headline($role->name);
+                if (mb_strtolower($label) === 'guru') {
+                    continue;
+                }
+                if ($label === 'Wali Kelas' && $user->gtk->kelasPerwalian->isNotEmpty()) {
+                    continue;
+                }
+                $jabatanList[] = $label;
+            }
+            if ($akses['piket']) {
+                $jabatanList[] = 'Petugas Piket';
+            }
+            $jabatanList = array_values(array_unique($jabatanList));
+        }
 
         return [
             'user' => [
                 'id' => $user->id,
                 'role' => $user->siswa_id !== null ? 'siswa' : 'guru',
+                'roles' => $user->getRoleNames()->values()->all(),
+                'akses' => $akses,
                 'name' => $user->name,
                 'email' => $user->email,
                 'gtk' => $user->gtk === null ? null : [
@@ -155,6 +209,7 @@ class AuthController extends Controller
                     'nip' => $user->gtk->nip,
                     'nuptk' => $user->gtk->nuptk,
                     'jenis_gtk' => $user->gtk->jenis_gtk->getLabel(),
+                    'jabatan_list' => $jabatanList,
                 ],
                 'siswa' => $user->siswa === null ? null : [
                     'id' => $user->siswa->id,

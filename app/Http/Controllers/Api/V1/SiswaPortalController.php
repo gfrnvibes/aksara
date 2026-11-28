@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\Semester;
 use App\Http\Controllers\Controller;
 use App\Models\AnggotaOrganisasi;
+use App\Models\KegiatanIbadahSiswa;
 use App\Models\NilaiEkstrakurikuler;
 use App\Models\NilaiRapor;
 use App\Models\NotifikasiSiswa;
 use App\Models\PelanggaranSiswa;
+use App\Models\PresensiIbadahSiswa;
 use App\Models\PresensiSiswa;
 use App\Models\PrestasiSiswa;
 use App\Models\Rapor;
@@ -112,15 +114,64 @@ class SiswaPortalController extends Controller
                 'tanggal' => $row->tanggal->format('Y-m-d'),
                 'status' => $row->status,
                 'status_label' => PresensiSiswa::STATUS[$row->status] ?? ucfirst($row->status),
+                'jam_masuk' => $row->jam_masuk,
+                'jam_pulang' => $row->jam_pulang,
                 'terlambat_menit' => $row->terlambat_menit,
                 'catatan' => $row->catatan,
             ];
         }
 
+        $ibadahIndividu = PresensiIbadahSiswa::query()
+            ->where('siswa_id', $siswa->id)
+            ->when($tahun !== null, fn ($q) => $q->where('tahun_ajaran_id', $tahun->id))
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id')
+            ->limit(60)
+            ->get()
+            ->map(fn (PresensiIbadahSiswa $item): array => [
+                'id' => $item->id,
+                'tanggal' => $item->tanggal->format('Y-m-d'),
+                'jenis' => $item->jenis,
+                'jenis_label' => KegiatanIbadahSiswa::JENIS[$item->jenis] ?? ucfirst(str_replace('_', ' ', $item->jenis)),
+                'status' => $item->status,
+                'status_label' => PresensiIbadahSiswa::STATUS[$item->status] ?? ucfirst($item->status),
+                'waktu_tap' => $item->waktu_tap,
+                'catatan' => $item->catatan,
+                'jumlah_siswa' => 1,
+                'jumlah_ikut' => $item->status === 'hadir' ? 1 : 0,
+                'alasan_ketidakikutsertaan' => $item->catatan,
+            ])
+            ->values()
+            ->all();
+
+        $ibadah = $ibadahIndividu !== []
+            ? $ibadahIndividu
+            : ($siswa->kelas_id !== null
+                ? KegiatanIbadahSiswa::query()
+                    ->where('kelas_id', $siswa->kelas_id)
+                    ->when($tahun !== null, fn ($q) => $q->where('tahun_ajaran_id', $tahun->id))
+                    ->orderByDesc('tanggal')
+                    ->orderByDesc('id')
+                    ->limit(60)
+                    ->get()
+                    ->map(fn (KegiatanIbadahSiswa $item): array => [
+                        'id' => $item->id,
+                        'tanggal' => $item->tanggal->format('Y-m-d'),
+                        'jenis' => $item->jenis,
+                        'jenis_label' => KegiatanIbadahSiswa::JENIS[$item->jenis] ?? $item->jenis,
+                        'jumlah_siswa' => $item->jumlah_siswa,
+                        'jumlah_ikut' => $item->jumlah_ikut,
+                        'alasan_ketidakikutsertaan' => $item->alasan_ketidakikutsertaan,
+                    ])
+                    ->values()
+                    ->all()
+                : []);
+
         return response()->json([
             'semester' => $semester->getLabel(),
             'rekap' => $rekap,
             'riwayat' => $riwayat,
+            'ibadah' => $ibadah,
         ]);
     }
 
