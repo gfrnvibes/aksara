@@ -19,6 +19,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -42,6 +43,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use UnitEnum;
 
 class GtkResource extends Resource
@@ -128,10 +130,27 @@ class GtkResource extends Resource
                                             ->label('PegID')
                                             ->maxLength(30)
                                             ->unique(ignoreRecord: true),
-                                        TextInput::make('jabatan')
-                                            ->label('Jabatan / Tugas Tambahan')
-                                            ->placeholder('Guru Mata Pelajaran')
-                                            ->maxLength(255),
+                                        TagsInput::make('jabatan')
+                                            ->label('Jabatan Struktur Sekolah / Tugas Tambahan')
+                                            ->placeholder('Tambah jabatan / tugas...')
+                                            ->separator(',')
+                                            ->suggestions([
+                                                'Kepala Madrasah',
+                                                'Wakil Kepala Bidang Kurikulum',
+                                                'Wakil Kepala Bidang Kesiswaan',
+                                                'Wakil Kepala Bidang Sarana Prasarana',
+                                                'Wakil Kepala Bidang Humas',
+                                                'Kepala Tata Usaha',
+                                                'Bendahara',
+                                                'Kepala Perpustakaan',
+                                                'Kepala Laboratorium',
+                                                'Guru Bimbingan Konseling',
+                                                'Guru Mata Pelajaran',
+                                                'Pembina Ekstrakurikuler',
+                                                'Staf Tata Usaha',
+                                                'Operator Madrasah',
+                                            ])
+                                            ->helperText('Bisa lebih dari satu. Tekan Enter setelah memilih atau mengetik jabatan.'),
                                         DatePicker::make('tmt_tugas')
                                             ->label('TMT Tugas'),
                                         TextInput::make('nomor_kode')
@@ -215,12 +234,63 @@ class GtkResource extends Resource
     {
         return $table
             ->defaultSort('nama')
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('user'))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
+                'user.roles',
+                'kelasPerwalian' => fn ($q) => $q->aktif()->orderBy('nama'),
+                'ekstrakurikulerBinaan' => fn ($q) => $q->where('is_aktif', true)->orderBy('nama'),
+            ]))
             ->columns([
                 TextColumn::make('nama')
                     ->searchable()
-                    ->sortable()
-                    ->description(fn (Gtk $record): ?string => $record->jabatan),
+                    ->sortable(),
+                TextColumn::make('jabatan_dan_tugas')
+                    ->label('Jabatan & Tugas')
+                    ->badge()
+                    ->wrap()
+                    ->limitList(2)
+                    ->expandableLimitedList()
+                    ->color(fn (string $state): string => match (true) {
+                        str_starts_with($state, 'Wali Kelas ') => 'info',
+                        str_starts_with($state, 'Pembina ') => 'success',
+                        in_array($state, ['Super Admin', 'Kepala Madrasah', 'Wk Kurikulum', 'Wk Kesiswaan', 'Bendahara', 'Operator', 'Tata Usaha', 'Tim Akreditasi', 'Wali Kelas'], true) => 'warning',
+                        default => 'primary',
+                    })
+                    ->getStateUsing(function (Gtk $record): array {
+                        $items = [];
+                        if (filled($record->jabatan)) {
+                            foreach (explode(',', $record->jabatan) as $bagian) {
+                                $trimmed = trim($bagian);
+                                if ($trimmed !== '') {
+                                    $items[] = $trimmed;
+                                }
+                            }
+                        }
+
+                        $punyaWaliKelasSpesifik = $record->kelasPerwalian->isNotEmpty();
+                        foreach ($record->kelasPerwalian as $kelas) {
+                            $items[] = "Wali Kelas {$kelas->nama}";
+                        }
+
+                        foreach ($record->ekstrakurikulerBinaan as $ekskul) {
+                            $items[] = "Pembina {$ekskul->nama}";
+                        }
+
+                        foreach ($record->user?->roles ?? [] as $role) {
+                            $label = Str::headline($role->name);
+                            if ($label === 'Wali Kelas' && $punyaWaliKelasSpesifik) {
+                                continue;
+                            }
+                            $items[] = $label;
+                        }
+
+                        return array_values(array_unique($items));
+                    })
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(function (Builder $q) use ($search): void {
+                        $q->where('jabatan', 'like', "%{$search}%")
+                            ->orWhereHas('user.roles', fn (Builder $rq) => $rq->where('name', 'like', '%'.str_replace(' ', '_', strtolower($search)).'%'));
+                    }))
+                    ->placeholder('-')
+                    ->toggleable(),
                 TextColumn::make('nip')
                     ->label('NIP')
                     ->searchable()

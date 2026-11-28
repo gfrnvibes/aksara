@@ -5,6 +5,7 @@ namespace App\Filament\Resources\TahunAjarans;
 use App\Enums\Kurikulum;
 use App\Filament\Actions\HapusMasterDataActions;
 use App\Filament\Resources\TahunAjarans\Pages\ManageTahunAjarans;
+use App\Models\Gtk;
 use App\Models\TahunAjaran;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -15,7 +16,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Fieldset;
-use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -53,34 +54,63 @@ class TahunAjaranResource extends Resource
                 Select::make('kurikulum')
                     ->options(Kurikulum::class)
                     ->default(Kurikulum::bawaan())
-                    ->helperText('Menentukan format penilaian dan cetak rapor tahun ajaran ini. Tahun ajaran lama tetap memakai kurikulumnya sendiri.')
+                    ->hintIcon(Heroicon::OutlinedInformationCircle, tooltip: 'Menentukan format penilaian dan cetak rapor tahun ajaran ini. Tahun ajaran lama tetap memakai kurikulumnya sendiri.')
                     ->selectablePlaceholder(false)
                     ->required(),
-                Toggle::make('is_aktif')
-                    ->label('Tahun ajaran aktif')
-                    ->helperText('Hanya satu tahun ajaran yang dapat aktif.'),
+                Select::make('kepala_gtk_id')
+                    ->label('Kepala Madrasah (dari GTK)')
+                    ->placeholder('Pilih dari data GTK (opsional)')
+                    ->options(fn (): array => Gtk::query()->aktif()->orderBy('nama')->pluck('nama', 'id')->all())
+                    ->searchable()
+                    ->live()
+                    ->dehydrated(false)
+                    ->columnSpanFull()
+                    ->afterStateHydrated(function (Select $component, ?TahunAjaran $record): void {
+                        if ($record === null || blank($record->kepala_madrasah)) {
+                            return;
+                        }
+                        $gtkId = Gtk::query()->where('nama', $record->kepala_madrasah)->value('id');
+                        if ($gtkId !== null) {
+                            $component->state($gtkId);
+                        }
+                    })
+                    ->afterStateUpdated(function (?int $state, Set $set): void {
+                        if ($state === null) {
+                            return;
+                        }
+                        $gtk = Gtk::query()->find($state);
+                        if ($gtk !== null) {
+                            $set('kepala_madrasah', $gtk->nama);
+                            $set('nip_kepala_madrasah', $gtk->nip);
+                        }
+                    })
+                    ->hintIcon(Heroicon::OutlinedInformationCircle, tooltip: 'Memilih GTK akan mengisi otomatis nama dan NIP Kepala Madrasah.'),
                 TextInput::make('kepala_madrasah')
-                    ->label('Kepala Madrasah')
-                    ->helperText('Penanda tangan rapor tahun ajaran ini, beserta gelarnya.')
+                    ->label('Nama Kepala Madrasah')
+                    ->hintIcon(Heroicon::OutlinedInformationCircle, tooltip: 'Penanda tangan rapor tahun ajaran ini, beserta gelarnya.')
                     ->maxLength(255),
                 TextInput::make('nip_kepala_madrasah')
                     ->label('NIP Kepala Madrasah')
                     ->maxLength(30),
+                Toggle::make('is_aktif')
+                    ->label('Tahun ajaran aktif')
+                    ->columnSpanFull()
+                    ->hintIcon(Heroicon::OutlinedInformationCircle, tooltip: 'Hanya satu tahun ajaran yang dapat aktif.'),
                 Fieldset::make('Periode Pendaftaran SPMB')
                     ->columns(2)
+                    ->columnSpanFull()
                     ->schema([
                         DatePicker::make('ppdb_dibuka')
-                            ->label('Dibuka'),
+                            ->label('Dibuka')
+                            ->hintIcon(Heroicon::OutlinedInformationCircle, tooltip: 'Formulir SPMB di halaman publik hanya menerima pendaftaran pada rentang tanggal ini, untuk calon siswa tahun ajaran ini.'),
                         DatePicker::make('ppdb_ditutup')
                             ->label('Ditutup')
                             ->afterOrEqual('ppdb_dibuka')
-                            ->helperText('Kosongkan bila belum ditentukan.'),
-                        Text::make('Formulir SPMB di halaman publik hanya menerima pendaftaran pada rentang tanggal ini, untuk calon siswa tahun ajaran ini.')
-                            ->color('gray')
-                            ->columnSpanFull(),
+                            ->hintIcon(Heroicon::OutlinedInformationCircle, tooltip: 'Kosongkan bila belum ditentukan.'),
                     ]),
+
             ])
-            ->columns(1);
+            ->columns(2);
     }
 
     public static function table(Table $table): Table

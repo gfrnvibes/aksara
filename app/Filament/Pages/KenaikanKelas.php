@@ -12,6 +12,7 @@ use App\Models\Rapor;
 use App\Models\RiwayatKelas;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
+use App\Models\User;
 use App\Services\KenaikanKelas\ProsesKenaikanKelas;
 use BackedEnum;
 use DomainException;
@@ -66,7 +67,22 @@ class KenaikanKelas extends Page
 
     public static function canAccess(): bool
     {
-        return Filament::auth()->user()?->can(static::IZIN) ?? false;
+        $user = Filament::auth()->user();
+
+        return $user instanceof User
+            && $user->can(static::IZIN)
+            && static::waliKelasGtkId($user) !== null;
+    }
+
+    protected static function waliKelasGtkId(mixed $user): ?int
+    {
+        if (! $user instanceof User || $user->gtk === null || ! $user->gtk->is_aktif) {
+            return null;
+        }
+
+        $gtkId = $user->gtk->id;
+
+        return Kelas::query()->aktif()->where('wali_kelas_id', $gtkId)->exists() ? $gtkId : null;
     }
 
     public function mount(): void
@@ -102,7 +118,13 @@ class KenaikanKelas extends Page
                             ->required(),
                         Select::make('kelas_asal_id')
                             ->label('Kelas Asal')
-                            ->options(fn (): array => Kelas::query()->aktif()->orderBy('tingkat')->orderBy('nama')->pluck('nama', 'id')->all())
+                            ->options(fn (): array => Kelas::query()
+                                ->aktif()
+                                ->where('wali_kelas_id', static::waliKelasGtkId(Filament::auth()->user()) ?? 0)
+                                ->orderBy('tingkat')
+                                ->orderBy('nama')
+                                ->pluck('nama', 'id')
+                                ->all())
                             ->live()
                             ->afterStateUpdated(function (?int $state, Get $get, Set $set): void {
                                 $set('kelas_naik_id', static::kelasNaikYangCocok($state));
@@ -189,6 +211,12 @@ class KenaikanKelas extends Page
     public function proses(): void
     {
         $data = $this->form->getState();
+        $gtkId = static::waliKelasGtkId(Filament::auth()->user());
+        abort_unless(
+            $gtkId !== null
+            && Kelas::query()->aktif()->whereKey((int) $data['kelas_asal_id'])->where('wali_kelas_id', $gtkId)->exists(),
+            403,
+        );
 
         $tindakanPerSiswa = collect(static::barisDari($data))
             ->mapWithKeys(fn (array $baris): array => [(int) $baris['siswa_id'] => TindakanKenaikan::from($baris['tindakan'])])
