@@ -3,6 +3,7 @@
 namespace App\Services\Cbt;
 
 use App\Enums\JenisSoal;
+use App\Models\KegiatanRemedial;
 use App\Models\Kelas;
 use App\Models\PesertaUjian;
 use App\Models\Siswa;
@@ -65,16 +66,26 @@ class PenilaianUjian
      */
     public static function skor(array $butir, mixed $jawaban): float
     {
-        $bobot = $butir['bobot'];
-        $kunci = $butir['kunciHuruf'];
+        return static::skorJenis($butir['soal']->jenis, $butir['bobot'], $butir['kunciHuruf'], $jawaban);
+    }
 
-        if ($butir['soal']->jenis === JenisSoal::Esai) {
+    /**
+     * Unified proportional scoring across all question kinds for both Bank Soal and MGMP exams.
+     */
+    public static function skorJenis(JenisSoal $jenis, int $bobot, string $kunci, mixed $jawaban): float
+    {
+        if ($jenis === JenisSoal::Esai) {
             return is_numeric($jawaban) ? max(0.0, min((float) $bobot, (float) $jawaban)) : 0.0;
         }
 
         $jawaban = static::rapikan($jawaban);
+        $kunci = static::rapikan($kunci);
 
-        $bagian = match ($butir['soal']->jenis) {
+        if ($kunci === '') {
+            return 0.0;
+        }
+
+        $bagian = match ($jenis) {
             JenisSoal::PilihanGanda => $jawaban === $kunci ? 1.0 : 0.0,
             JenisSoal::PgKompleks => max(0, count(array_intersect(array_unique(str_split($jawaban)), str_split($kunci)))
                 - count(array_diff(array_unique(str_split($jawaban)), str_split($kunci)))) / max(1, strlen($kunci)),
@@ -85,16 +96,22 @@ class PenilaianUjian
     }
 
     /**
-     * Scores every participant again: after answers are entered, or after the exam's questions or weights change.
+     * Scores every participant again: after answers are entered, or after the exam's questions, keys, or weights change.
      */
     public static function nilaiUlang(Ujian $ujian, ?PesertaUjian $hanya = null): void
     {
+        if ($ujian->isMgmp()) {
+            static::nilaiUlangMgmp($ujian, $hanya);
+
+            return;
+        }
+
         $naskah = [];
         $total = (int) $ujian->butir()->sum('bobot');
 
         foreach ($hanya !== null ? [$hanya] : $ujian->peserta()->get() as $peserta) {
             if ($peserta->jawaban === null) {
-                $peserta->update(['skor' => null, 'nilai' => null]);
+                $peserta->update(['skor' => null, 'nilai' => null, 'status_kelulusan' => null]);
 
                 continue;
             }
@@ -106,8 +123,108 @@ class PenilaianUjian
                 $skor[$butir['soal']->id] = static::skor($butir, $peserta->jawaban[$butir['soal']->id] ?? null);
             }
 
-            $peserta->update(['skor' => $skor, 'nilai' => $total > 0 ? round(array_sum($skor) / $total * 100, 2) : 0]);
+            $nilai = $total > 0 ? round(array_sum($skor) / $total * 100, 2) : 0.0;
+            $status = $nilai >= $ujian->kkm ? PesertaUjian::STATUS_LULUS : PesertaUjian::STATUS_REMEDIAL;
+
+            $peserta->update(['skor' => $skor, 'nilai' => $nilai, 'status_kelulusan' => $status]);
         }
+    }
+
+    /**
+     * Grades an MGMP paper exam using `struktur_soal` and `kunci_jawaban` keyed by question number.
+     */
+    protected static function nilaiUlangMgmp(Ujian $ujian, ?PesertaUjian $hanya = null): void
+    {
+        $struktur = $ujian->struktur_soal ?? [];
+        $kunciMap = $ujian->kunci_jawaban ?? [];
+        $total = $ujian->totalBobotMgmp();
+
+        foreach ($hanya !== null ? [$hanya] : $ujian->peserta()->get() as $peserta) {
+            if ($peserta->jawaban === null) {
+                $peserta->update(['skor' => null, 'nilai' => null, 'status_kelulusan' => null]);
+
+                continue;
+            }
+
+            $skor = [];
+
+            foreach ($struktur as $butir) {
+                $nomor = $butir['nomor'];
+                $jenis = JenisSoal::tryFrom($butir['jenis']) ?? JenisSoal::PilihanGanda;
+                $bobot = max(1, (int) ($butir['bobot'] ?? 1));
+                $kunci = (string) ($kunciMap[(string) $nomor] ?? $kunciMap[$nomor] ?? '');
+                $jawabanSiswa = $peserta->jawaban[(string) $nomor] ?? $peserta->jawaban[$nomor] ?? null;
+
+                $skor[$nomor] = static::skorJenis($jenis, $bobot, $kunci, $jawabanSiswa);
+            }
+
+            $nilai = $total > 0 ? round(array_sum($skor) / $total * 100, 2) : 0.0;
+            $status = $nilai >= $ujian->kkm ? PesertaUjian::STATUS_LULUS : PesertaUjian::STATUS_REMEDIAL;
+
+            $peserta->update(['skor' => $skor, 'nilai' => $nilai, 'status_kelulusan' => $status]);
+        }
+    }
+
+    /**
+     * Pass/remedial summary for an exam.
+     *
+     * @return array{kkm: int, total: int, sudah_dinilai: int, belum_dinilai: int, lulus: int, remedial: int, rerata: float|null, tertinggi: float|null, terendah: float|null}
+     */
+    public static function rekapKelulusan(Ujian $ujian): array
+    {
+        $peserta = $ujian->peserta()->get(['nilai', 'status_kelulusan']);
+        $dinilai = $peserta->whereNotNull('nilai');
+
+        return [
+            'kkm' => (int) $ujian->kkm,
+            'total' => $peserta->count(),
+            'sudah_dinilai' => $dinilai->count(),
+            'belum_dinilai' => $peserta->whereNull('nilai')->count(),
+            'lulus' => $dinilai->where('status_kelulusan', PesertaUjian::STATUS_LULUS)->count(),
+            'remedial' => $dinilai->where('status_kelulusan', PesertaUjian::STATUS_REMEDIAL)->count(),
+            'rerata' => $dinilai->isNotEmpty() ? round((float) $dinilai->avg('nilai'), 2) : null,
+            'tertinggi' => $dinilai->isNotEmpty() ? (float) $dinilai->max('nilai') : null,
+            'terendah' => $dinilai->isNotEmpty() ? (float) $dinilai->min('nilai') : null,
+        ];
+    }
+
+    /**
+     * Creates or updates `KegiatanRemedial` records per class for students marked remedial.
+     */
+    public static function sinkronRemedial(Ujian $ujian, int $gtkId): int
+    {
+        $remedial = $ujian->peserta()
+            ->with('siswa:id,nama_lengkap')
+            ->where('status_kelulusan', PesertaUjian::STATUS_REMEDIAL)
+            ->whereNotNull('kelas_id')
+            ->get()
+            ->groupBy('kelas_id');
+
+        $jumlah = 0;
+
+        foreach ($remedial as $kelasId => $daftar) {
+            $namaSiswa = $daftar->map(fn (PesertaUjian $p): string => "{$p->siswa->nama_lengkap} ({$p->nilai})")->implode(', ');
+
+            KegiatanRemedial::query()->updateOrCreate(
+                [
+                    'tahun_ajaran_id' => $ujian->tahun_ajaran_id,
+                    'gtk_id' => $gtkId,
+                    'kelas_id' => $kelasId,
+                    'mata_pelajaran_id' => $ujian->mata_pelajaran_id,
+                    'tanggal' => $ujian->tanggal ?? now()->toDateString(),
+                    'jenis' => 'remedial',
+                ],
+                [
+                    'jumlah_sasaran' => $daftar->count(),
+                    'jumlah_hadir' => 0,
+                    'catatan' => "Remedial {$ujian->nama} (KKM {$ujian->kkm}): {$namaSiswa}",
+                ],
+            );
+
+            $jumlah++;
+        }
+
+        return $jumlah;
     }
 
     /**

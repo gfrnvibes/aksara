@@ -5,17 +5,33 @@ namespace App\Http\Controllers;
 use App\Filament\Ujian\Resources\Ujians\UjianResource;
 use App\Models\Ujian;
 use App\Services\Cbt\NaskahUjian;
+use App\Services\Cbt\PenilaianUjian;
 use Illuminate\View\View;
 
 /**
- * Prints an exam packet, its answer key or its blueprint as a browser page. DomPDF cannot join Arabic letters,
- * so exam papers are printed from the browser instead.
+ * Prints an exam packet, its answer key, its blueprint, or the Aksara standard LJK as a browser page.
  */
 class CetakUjianController extends Controller
 {
     public function __invoke(Ujian $ujian, string $dokumen, ?string $paket = null): View
     {
         abort_unless(UjianResource::can('view', $ujian), 403);
+
+        if ($dokumen === 'ljk') {
+            if ($ujian->peserta()->doesntExist()) {
+                PenilaianUjian::muatPeserta($ujian);
+            }
+
+            $ujian->load(['mataPelajaran', 'tahunAjaran', 'kegiatanUjian.penempatan']);
+            $peserta = $ujian->peserta()->with(['siswa', 'kelas'])->orderBy('kelas_id')->orderBy('id')->get();
+            $penempatan = $ujian->kegiatanUjian?->penempatan->keyBy('siswa_id') ?? collect();
+
+            return view('cetak.ljk', [
+                'ujian' => $ujian,
+                'peserta' => $peserta,
+                'penempatan' => $penempatan,
+            ]);
+        }
 
         $daftarPaket = $ujian->daftarPaket();
         $paket ??= 'A';

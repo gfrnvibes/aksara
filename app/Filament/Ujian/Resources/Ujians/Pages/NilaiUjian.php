@@ -92,6 +92,19 @@ class NilaiUjian extends ManageRelatedRecords
                     ->numeric(2)
                     ->placeholder('Belum diisi')
                     ->sortable(),
+                TextColumn::make('status_kelulusan')
+                    ->label('Status')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        PesertaUjian::STATUS_LULUS => 'Lulus',
+                        PesertaUjian::STATUS_REMEDIAL => 'Remedial',
+                        default => '-',
+                    })
+                    ->color(fn (?string $state): string => match ($state) {
+                        PesertaUjian::STATUS_LULUS => 'success',
+                        PesertaUjian::STATUS_REMEDIAL => 'danger',
+                        default => 'gray',
+                    }),
             ])
             ->filters([
                 SelectFilter::make('kelas_id')->label('Kelas')->relationship('kelas', 'nama'),
@@ -118,9 +131,23 @@ class NilaiUjian extends ManageRelatedRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('sinkronRemedial')
+                ->label('Sinkronkan Remedial')
+                ->icon(Heroicon::OutlinedArrowPath)
+                ->color('warning')
+                ->visible(fn (): bool => $this->bolehMengisi() && auth()->user()?->gtk !== null)
+                ->requiresConfirmation()
+                ->action(function (): void {
+                    $gtkId = auth()->user()?->gtk?->id;
+                    if ($gtkId !== null) {
+                        PenilaianUjian::sinkronRemedial($this->ujian(), $gtkId);
+                    }
+                })
+                ->successNotificationTitle('Data remedial disinkronkan'),
             Action::make('analisis')
                 ->label('Analisis Butir')
                 ->icon(Heroicon::OutlinedChartBar)
+                ->visible(fn (): bool => ! $this->ujian()->isMgmp())
                 ->url(fn (): string => UjianResource::getUrl('analisis', ['record' => $this->ujian()])),
             Action::make('unduh')
                 ->label('Unduh Nilai (CSV)')

@@ -15,21 +15,48 @@ use Illuminate\Support\Carbon;
  * @property int $siswa_id
  * @property int|null $kelas_id The class at the time of the exam.
  * @property string $paket
- * @property array<int, string|float|null>|null $jawaban Per question id: the letters marked, as printed in the packet ("B", "AC", "BSB", "CAB"), or the essay score.
- * @property array<int, float>|null $skor Per question id.
+ * @property array<int|string, string|float|null>|null $jawaban Per question id (bank_soal) or number (mgmp).
+ * @property array<int|string, float>|null $skor Per question id or number.
  * @property string|null $nilai 0–100; null until answers are entered (absent).
+ * @property string|null $status_kelulusan 'lulus' | 'remedial' | null
+ * @property string|null $ljk_image_path
+ * @property array<string, mixed>|null $scan_metadata
+ * @property Carbon|null $scanned_at
+ * @property int|null $scanned_by
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Ujian $ujian
  * @property-read Siswa $siswa
  * @property-read Kelas|null $kelas
+ * @property-read User|null $scanner
  */
-#[Fillable(['ujian_id', 'siswa_id', 'kelas_id', 'paket', 'jawaban', 'skor', 'nilai'])]
+#[Fillable([
+    'ujian_id', 'siswa_id', 'kelas_id', 'paket', 'jawaban', 'skor', 'nilai',
+    'status_kelulusan', 'ljk_image_path', 'scan_metadata', 'scanned_at', 'scanned_by',
+])]
 class PesertaUjian extends Model
 {
+    public const string STATUS_LULUS = 'lulus';
+
+    public const string STATUS_REMEDIAL = 'remedial';
+
     protected function casts(): array
     {
-        return ['jawaban' => 'array', 'skor' => 'array', 'nilai' => 'decimal:2'];
+        return [
+            'jawaban' => 'array',
+            'skor' => 'array',
+            'nilai' => 'decimal:2',
+            'scan_metadata' => 'array',
+            'scanned_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function scanner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'scanned_by');
     }
 
     /**

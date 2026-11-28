@@ -10,6 +10,7 @@ use App\Filament\Ujian\Resources\Ujians\Pages\CreateUjian;
 use App\Filament\Ujian\Resources\Ujians\Pages\EditUjian;
 use App\Filament\Ujian\Resources\Ujians\Pages\ListUjians;
 use App\Filament\Ujian\Resources\Ujians\Pages\NilaiUjian;
+use App\Models\KegiatanUjian;
 use App\Models\Soal;
 use App\Models\TahunAjaran;
 use App\Models\Ujian;
@@ -109,6 +110,29 @@ class UjianResource extends Resource
                             ->selectablePlaceholder(false)
                             ->hintIcon(Heroicon::OutlinedInformationCircle, tooltip: 'Paket B dan seterusnya berisi soal yang sama, dengan urutan soal dan pilihan jawaban diacak.')
                             ->required(),
+                        Select::make('sumber_soal')
+                            ->label('Sumber Soal')
+                            ->options([
+                                Ujian::SUMBER_BANK_SOAL => 'Bank Soal Aksara',
+                                Ujian::SUMBER_MGMP => 'Naskah MGMP / Kertas',
+                            ])
+                            ->default(Ujian::SUMBER_BANK_SOAL)
+                            ->selectablePlaceholder(false)
+                            ->live()
+                            ->required(),
+                        TextInput::make('kkm')
+                            ->label('KKM / KKTP')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(100)
+                            ->default(75)
+                            ->required(),
+                        Select::make('kegiatan_ujian_id')
+                            ->label('Kegiatan Ujian (Kartu & Denah)')
+                            ->options(fn (): array => KegiatanUjian::query()->orderByDesc('id')->pluck('nama', 'id')->all())
+                            ->searchable()
+                            ->nullable(),
                         Textarea::make('petunjuk')
                             ->label('Petunjuk Umum')
                             ->default(static::PETUNJUK)
@@ -205,7 +229,12 @@ class UjianResource extends Resource
                     Action::make('kisiKisi')
                         ->label('Kisi-kisi')
                         ->icon(Heroicon::OutlinedTableCells)
+                        ->visible(fn (Ujian $record): bool => ! $record->isMgmp())
                         ->url(fn (Ujian $record): string => route('ujian.cetak', ['ujian' => $record, 'dokumen' => 'kisi-kisi']), shouldOpenInNewTab: true),
+                    Action::make('ljk')
+                        ->label('LJK Standar Aksara')
+                        ->icon(Heroicon::OutlinedQrCode)
+                        ->url(fn (Ujian $record): string => route('ujian.cetak', ['ujian' => $record, 'dokumen' => 'ljk']), shouldOpenInNewTab: true),
                 ])->label('Cetak')->icon(Heroicon::OutlinedPrinter)->button()->color('gray'),
                 Action::make('nilai')
                     ->label('Nilai')
