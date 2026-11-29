@@ -19,7 +19,7 @@
     <link rel="icon" type="image/png" href="{{ asset('LOGO%20ATTAUFIQ%20Revisi.png') }}">
     <script>document.documentElement.classList.add('js')</script>
     @fonts
-    @vite(['resources/css/app.css'])
+    @vite(['resources/css/app.css', 'resources/js/publik.js'])
     <style>
         /* Dotted paper behind the framed page, as on filamentphp.com. */
         .latar-titik {
@@ -87,14 +87,25 @@
         .baris-judul { display: block; overflow: hidden; padding-bottom: .08em; }
         .baris-judul > span { display: inline-block; animation: baris-naik .9s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--jeda, 0s); }
         @keyframes baris-naik { from { transform: translateY(105%); } to { transform: translateY(0); } }
-        .js [data-muncul] { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .8, .2, 1); transition-delay: var(--jeda, 0s); }
-        .js [data-muncul='kiri'] { transform: translateX(-24px); }
+        /* Rise + fade (+ a soft blur on desktop) with a power3-like ease-out, as on getartcraft.com. */
+        .js [data-muncul] {
+            opacity: 0; transform: translateY(28px);
+            transition: opacity .9s cubic-bezier(.22, 1, .36, 1), transform .9s cubic-bezier(.22, 1, .36, 1), filter .9s cubic-bezier(.22, 1, .36, 1);
+            transition-delay: var(--jeda, 0s);
+        }
+        .js [data-muncul='kiri'] { transform: translateX(-28px); }
         .js [data-muncul='skala'] { transform: scale(.94); }
+        @media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+            .js [data-muncul]:not(.tampil) { filter: blur(8px); }
+        }
         .js [data-muncul].tampil { opacity: 1; transform: none; }
+
+        /* Lenis drives the smooth scrolling; the native smooth behaviour would fight it. */
+        html.lenis { scroll-behavior: auto !important; }
 
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition: none !important; }
-            .js [data-muncul] { opacity: 1; transform: none; }
+            .js [data-muncul] { opacity: 1; transform: none; filter: none; }
         }
     </style>
     {{ $kepala ?? '' }}
