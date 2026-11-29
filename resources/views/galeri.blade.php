@@ -67,57 +67,61 @@
         <div class="px-5 py-10 sm:px-10 lg:px-14">
             @if ($pinsGaleri->isNotEmpty())
                 {{-- Pinterest Masonry Layout --}}
-                <div class="columns-1 gap-4 space-y-4 sm:columns-2 lg:columns-3 xl:columns-4">
+                <div class="columns-2 gap-3.5 space-y-3.5 sm:columns-3 sm:gap-4 sm:space-y-4 lg:columns-4">
                     @foreach ($pinsGaleri as $pin)
                         <article
                             data-pin
-                            class="group relative cursor-pointer break-inside-avoid overflow-hidden rounded-2xl border border-garis bg-white shadow-xs transition duration-300 hover:-translate-y-0.5 hover:shadow-md"
+                            class="group relative cursor-pointer break-inside-avoid overflow-hidden rounded-2xl bg-stone-200 transition duration-300 hover:shadow-lg"
                             onclick="bukaPinGaleri({{ $pin['galeri_id'] }}, {{ $pin['media_index'] }})"
                         >
-                            <div class="relative overflow-hidden bg-stone-100">
-                                @if ($pin['video'])
-                                    <video
-                                        src="{{ $pin['url'] }}#t=0.5"
-                                        muted
-                                        playsinline
-                                        preload="metadata"
-                                        class="w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-                                    ></video>
-                                    <span class="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-tinta/80 px-2.5 py-1 font-kode text-[10px] font-medium text-white backdrop-blur-xs">
-                                        <x-heroicon-s-play class="size-3" />
-                                        Video
-                                    </span>
-                                @else
-                                    <img
-                                        src="{{ $pin['url'] }}"
-                                        alt="{{ $pin['judul'] }}"
-                                        loading="lazy"
-                                        class="w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-                                    >
-                                @endif
+                            @if ($pin['video'])
+                                <video
+                                    src="{{ $pin['url'] }}#t=0.5"
+                                    muted
+                                    playsinline
+                                    preload="metadata"
+                                    class="block w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                                ></video>
+                            @else
+                                <img
+                                    src="{{ $pin['url'] }}"
+                                    alt="{{ $pin['judul'] }}"
+                                    loading="lazy"
+                                    class="block w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                                >
+                            @endif
 
-                                @if ($pin['total_media'] > 1)
-                                    <span class="absolute top-3 left-3 rounded-full bg-black/55 px-2.5 py-0.5 font-kode text-[10px] text-white backdrop-blur-xs">
-                                        {{ $pin['media_index'] + 1 }}/{{ $pin['total_media'] }}
-                                    </span>
-                                @endif
+                            {{-- Badge atas: urutan foto & indikator video/komentar --}}
+                            <div class="pointer-events-none absolute top-2.5 right-2.5 left-2.5 flex items-center justify-between gap-2">
+                                <div>
+                                    @if ($pin['total_media'] > 1)
+                                        <span class="inline-flex items-center rounded-full bg-black/55 px-2.5 py-0.5 font-kode text-[10px] text-white backdrop-blur-xs">
+                                            {{ $pin['media_index'] + 1 }}/{{ $pin['total_media'] }}
+                                        </span>
+                                    @endif
+                                </div>
 
-                                <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 transition duration-300 group-hover:opacity-100"></div>
-                                <div class="pointer-events-none absolute right-3 bottom-3 left-3 flex items-center justify-between text-white opacity-0 transition duration-300 group-hover:opacity-100">
-                                    <span class="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-xs">{{ $pin['kategori'] }}</span>
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-0.5 text-[11px] backdrop-blur-xs">
-                                        <x-heroicon-o-chat-bubble-left class="size-3.5" />
+                                <div class="flex items-center gap-1.5">
+                                    @if ($pin['video'])
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-0.5 font-kode text-[10px] font-medium text-white backdrop-blur-xs">
+                                            <x-heroicon-s-play class="size-3" />
+                                            Video
+                                        </span>
+                                    @endif
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 font-kode text-[10px] text-white opacity-0 backdrop-blur-xs transition duration-300 group-hover:opacity-100">
+                                        <x-heroicon-o-chat-bubble-left class="size-3" />
                                         <span data-komentar-count="{{ $pin['galeri_id'] }}">{{ $pin['jumlah_komentar'] }}</span>
                                     </span>
                                 </div>
                             </div>
 
-                            <div class="p-3.5">
-                                <div class="flex items-center justify-between gap-2 font-kode text-[10px] tracking-wider text-stone-400 uppercase">
-                                    <span class="text-hutan">{{ $pin['kategori'] }}</span>
-                                    <span>{{ $pin['tanggal'] }}</span>
+                            {{-- Overlay bawah: gradasi halus agar teks terbaca tanpa menutupi foto --}}
+                            <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-3.5 pt-10 pb-3 text-white transition duration-300 group-hover:from-black/90">
+                                <div class="flex items-center justify-between gap-2 font-kode text-[10px] tracking-wider uppercase drop-shadow-xs">
+                                    <span class="truncate font-medium text-emas-muda">{{ $pin['kategori'] }}</span>
+                                    <span class="shrink-0 text-white/80">{{ $pin['tanggal'] }}</span>
                                 </div>
-                                <h3 class="mt-1 font-judul text-sm font-semibold leading-snug text-tinta group-hover:text-hutan">
+                                <h3 class="mt-0.5 line-clamp-2 font-judul text-xs font-semibold leading-snug text-white drop-shadow-xs sm:text-[13px] group-hover:line-clamp-none">
                                     {{ $pin['judul'] }}
                                 </h3>
                             </div>
