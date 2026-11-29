@@ -147,7 +147,7 @@
     </section>
 
     {{-- Modal Detail Pin Galeri (Pinterest-style) + Kolom Komentar --}}
-    <div id="galeri-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-tinta/75 p-4 backdrop-blur-xs" role="dialog" aria-modal="true">
+    <div id="galeri-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-tinta/75 p-4 backdrop-blur-xs" role="dialog" aria-modal="true" data-lenis-prevent>
         <div class="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-garis bg-kertas shadow-2xl lg:flex-row">
             <button type="button" onclick="tutupPinGaleri()" class="absolute top-3 right-3 z-20 grid size-9 cursor-pointer place-items-center rounded-full bg-white/90 text-tinta shadow-sm transition hover:bg-white" aria-label="Tutup">
                 <x-heroicon-m-x-mark class="size-5" />
