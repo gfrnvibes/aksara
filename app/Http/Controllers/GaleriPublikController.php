@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\GaleriKegiatan;
 use App\Models\GaleriKomentar;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class GaleriPublikController extends Controller
 {
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request): View|JsonResponse
     {
         $kategoriAktif = $request->string('kategori')->trim()->toString();
 
@@ -26,7 +27,7 @@ class GaleriPublikController extends Controller
             ->with('komentarTampil')
             ->orderByDesc('tanggal_kegiatan')
             ->orderByDesc('id')
-            ->paginate(8)
+            ->paginate(4)
             ->withQueryString();
 
         $galeriKegiatan = $paginator->getCollection()
@@ -49,6 +50,13 @@ class GaleriPublikController extends Controller
             })
             ->filter(fn (array $item): bool => $item['media'] !== [])
             ->values();
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'items' => $galeriKegiatan,
+                'next_page_url' => $paginator->nextPageUrl(),
+            ]);
+        }
 
         return view('galeri', [
             'sekolah' => config('sekolah'),

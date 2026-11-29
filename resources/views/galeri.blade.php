@@ -67,7 +67,7 @@
         <div class="px-5 py-10 sm:px-10 lg:px-14">
             @if ($pinsGaleri->isNotEmpty())
                 {{-- Pinterest Masonry Layout --}}
-                <div class="columns-2 gap-3.5 space-y-3.5 sm:columns-3 sm:gap-4 sm:space-y-4 lg:columns-4">
+                <div id="galeri-masonry" class="columns-2 gap-3.5 space-y-3.5 sm:columns-3 sm:gap-4 sm:space-y-4 lg:columns-4">
                     @foreach ($pinsGaleri as $pin)
                         <article
                             data-pin
@@ -87,7 +87,9 @@
                                     src="{{ $pin['url'] }}"
                                     alt="{{ $pin['judul'] }}"
                                     loading="lazy"
-                                    class="block w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                                    decoding="async"
+                                    class="block w-full object-cover opacity-0 transition duration-500 group-hover:scale-[1.03]"
+                                    onload="this.classList.remove('opacity-0')"
                                 >
                             @endif
 
@@ -115,21 +117,24 @@
                                 </div>
                             </div>
 
-                            {{-- Overlay bawah: gradasi tipis untuk kategori & tanggal tanpa menutupi foto --}}
-                            <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent px-3 pt-7 pb-2.5 text-white transition duration-300 group-hover:from-black/85">
-                                <div class="flex items-center justify-between gap-2 font-kode text-[10px] tracking-wider uppercase drop-shadow-xs">
-                                    <span class="truncate font-medium text-emas-muda">{{ $pin['kategori'] }}</span>
-                                    <span class="shrink-0 text-white/85">{{ $pin['tanggal'] }}</span>
+                            {{-- Overlay bawah: gradasi gelap halus & posisi kategori/tanggal agak naik dari garis tepi --}}
+                            <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-3.5 pt-11 pb-3.5 text-white transition duration-300 group-hover:from-black/90">
+                                <div class="flex items-center justify-between gap-2 font-kode text-[10px] tracking-wider uppercase drop-shadow-sm">
+                                    <span class="truncate font-semibold text-emas-muda">{{ $pin['kategori'] }}</span>
+                                    <span class="shrink-0 font-medium text-white/95">{{ $pin['tanggal'] }}</span>
                                 </div>
                             </div>
                         </article>
                     @endforeach
                 </div>
 
-                {{-- Paginasi --}}
-                @if ($paginator->hasPages())
-                    <div class="mt-10 border-t border-garis pt-6">
-                        {{ $paginator->links() }}
+                {{-- Infinite Scroll Sentinel (tanpa tombol paginasi, muat otomatis saat di-scroll) --}}
+                @if ($paginator->hasMorePages())
+                    <div id="galeri-sentinel" data-next-url="{{ $paginator->nextPageUrl() }}" class="mt-8 flex items-center justify-center py-4">
+                        <div class="inline-flex items-center gap-2 rounded-full border border-garis bg-kertas px-4 py-2 font-kode text-[11px] tracking-wider text-stone-500 uppercase">
+                            <span class="size-2 animate-ping rounded-full bg-hutan"></span>
+                            Memuat dokumentasi lainnya...
+                        </div>
                     </div>
                 @endif
             @else
@@ -400,6 +405,90 @@
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && activeId !== null) window.tutupPinGaleri();
             });
+
+            // Infinite scroll otomatis: memuat batch album berikutnya saat mendekati bawah halaman.
+            const sentinel = document.getElementById('galeri-sentinel');
+            const masonry = document.getElementById('galeri-masonry');
+            if (sentinel && masonry) {
+                let sedangMemuat = false;
+
+                function buatPinHtml(kegiatan, media, idx) {
+                    const total = kegiatan.media.length;
+                    const jmlKomentar = (kegiatan.komentar || []).length;
+                    const mediaTag = media.video
+                        ? `<video src="${escapeHtml(media.url)}#t=0.5" muted playsinline preload="metadata" class="block w-full object-cover transition duration-500 group-hover:scale-[1.03]"></video>`
+                        : `<img src="${escapeHtml(media.url)}" alt="${escapeHtml(kegiatan.judul)}" loading="lazy" decoding="async" class="block w-full object-cover opacity-0 transition duration-500 group-hover:scale-[1.03]" onload="this.classList.remove('opacity-0')">`;
+
+                    const badgeUrutan = total > 1
+                        ? `<span class="inline-flex items-center rounded-full bg-black/55 px-2.5 py-0.5 font-kode text-[10px] text-white backdrop-blur-xs">${idx + 1}/${total}</span>`
+                        : '';
+
+                    const badgeVideo = media.video
+                        ? `<span class="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-0.5 font-kode text-[10px] font-medium text-white backdrop-blur-xs"><svg class="size-3" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4.5 5.653c0-1.427 1.529-2.33 2.779-1.643l11.54 6.347c1.295.712 1.295 2.573 0 3.286L7.28 19.99c-1.25.687-2.779-.217-2.779-1.643V5.653Z" clip-rule="evenodd"/></svg>Video</span>`
+                        : '';
+
+                    return `
+                        <article data-pin class="group relative cursor-pointer break-inside-avoid overflow-hidden rounded-2xl bg-stone-200 transition duration-300 hover:shadow-lg" onclick="bukaPinGaleri(${Number(kegiatan.id)}, ${idx})">
+                            ${mediaTag}
+                            <div class="pointer-events-none absolute top-2.5 right-2.5 left-2.5 flex items-center justify-between gap-2">
+                                <div>${badgeUrutan}</div>
+                                <div class="flex items-center gap-1.5">
+                                    ${badgeVideo}
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 font-kode text-[10px] text-white opacity-0 backdrop-blur-xs transition duration-300 group-hover:opacity-100">
+                                        <svg class="size-3" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.76c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.076-4.076a1.526 1.526 0 0 1 1.037-.443 48.282 48.282 0 0 0 5.68-.494c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"/></svg>
+                                        <span data-komentar-count="${Number(kegiatan.id)}">${jmlKomentar}</span>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-3.5 pt-11 pb-3.5 text-white transition duration-300 group-hover:from-black/90">
+                                <div class="flex items-center justify-between gap-2 font-kode text-[10px] tracking-wider uppercase drop-shadow-sm">
+                                    <span class="truncate font-semibold text-emas-muda">${escapeHtml(kegiatan.kategori)}</span>
+                                    <span class="shrink-0 font-medium text-white/95">${escapeHtml(kegiatan.tanggal)}</span>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }
+
+                async function muatBerikutnya() {
+                    const nextUrl = sentinel.dataset.nextUrl;
+                    if (!nextUrl || sedangMemuat) return;
+                    sedangMemuat = true;
+
+                    try {
+                        const res = await fetch(nextUrl, {
+                            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        });
+                        if (!res.ok) throw new Error('Gagal memuat');
+                        const data = await res.json();
+
+                        let html = '';
+                        (data.items || []).forEach((kegiatan) => {
+                            galeriData[kegiatan.id] = kegiatan;
+                            (kegiatan.media || []).forEach((m, idx) => {
+                                html += buatPinHtml(kegiatan, m, idx);
+                            });
+                        });
+                        if (html) masonry.insertAdjacentHTML('beforeend', html);
+
+                        if (data.next_page_url) {
+                            sentinel.dataset.nextUrl = data.next_page_url;
+                            sedangMemuat = false;
+                        } else {
+                            pengamat.disconnect();
+                            sentinel.remove();
+                        }
+                    } catch {
+                        sedangMemuat = false;
+                    }
+                }
+
+                const pengamat = new IntersectionObserver((entri) => {
+                    if (entri.some((e) => e.isIntersecting)) muatBerikutnya();
+                }, { rootMargin: '600px 0px' });
+
+                pengamat.observe(sentinel);
+            }
         })();
     </script>
 </x-layouts::publik>
