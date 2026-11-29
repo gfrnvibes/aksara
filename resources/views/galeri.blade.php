@@ -115,15 +115,12 @@
                                 </div>
                             </div>
 
-                            {{-- Overlay bawah: gradasi halus agar teks terbaca tanpa menutupi foto --}}
-                            <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-3.5 pt-10 pb-3 text-white transition duration-300 group-hover:from-black/90">
+                            {{-- Overlay bawah: gradasi tipis untuk kategori & tanggal tanpa menutupi foto --}}
+                            <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent px-3 pt-7 pb-2.5 text-white transition duration-300 group-hover:from-black/85">
                                 <div class="flex items-center justify-between gap-2 font-kode text-[10px] tracking-wider uppercase drop-shadow-xs">
                                     <span class="truncate font-medium text-emas-muda">{{ $pin['kategori'] }}</span>
-                                    <span class="shrink-0 text-white/80">{{ $pin['tanggal'] }}</span>
+                                    <span class="shrink-0 text-white/85">{{ $pin['tanggal'] }}</span>
                                 </div>
-                                <h3 class="mt-0.5 line-clamp-2 font-judul text-xs font-semibold leading-snug text-white drop-shadow-xs sm:text-[13px] group-hover:line-clamp-none">
-                                    {{ $pin['judul'] }}
-                                </h3>
                             </div>
                         </article>
                     @endforeach
