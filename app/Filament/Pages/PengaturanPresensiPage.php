@@ -8,6 +8,7 @@ use App\Services\Harian\AksesHarian;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -56,6 +57,11 @@ class PengaturanPresensiPage extends Page
             'jam_mulai' => $pengaturan->jam_mulai,
             'jam_selesai' => $pengaturan->jam_selesai,
             'wajib_foto' => $pengaturan->wajib_foto,
+            'mode_presensi_kelas' => $pengaturan->mode_presensi_kelas,
+            'mode_presensi_ibadah' => $pengaturan->mode_presensi_ibadah,
+            'jam_pulang_mulai' => $pengaturan->jam_pulang_mulai,
+            'jam_pulang_jumat' => $pengaturan->jam_pulang_jumat,
+            'auto_alfa_aktif' => $pengaturan->auto_alfa_aktif,
         ]);
     }
 
@@ -106,6 +112,35 @@ class PengaturanPresensiPage extends Page
                         ->required(),
                     Toggle::make('wajib_foto')
                         ->label('Wajib ambil foto kamera (selfie / lingkungan madrasah)')
+                        ->columnSpanFull(),
+                ]),
+            Section::make('Mode Presensi Siswa & Jam Pulang')
+                ->description('Mengatur mode konvensional atau digital (RFID/QR/Fingerprint) secara terpisah untuk presensi kelas dan ibadah, serta jam pulang normal vs hari Jumat.')
+                ->columns(2)
+                ->schema([
+                    Select::make('mode_presensi_kelas')
+                        ->label('Mode Presensi Kelas')
+                        ->options(PengaturanPresensi::MODE_OPSI)
+                        ->selectablePlaceholder(false)
+                        ->required(),
+                    Select::make('mode_presensi_ibadah')
+                        ->label('Mode Presensi Ibadah')
+                        ->options(PengaturanPresensi::MODE_OPSI)
+                        ->selectablePlaceholder(false)
+                        ->required(),
+                    TextInput::make('jam_pulang_mulai')
+                        ->label('Jam mulai tap pulang (Senin–Kamis/Sabtu)')
+                        ->placeholder('13:30')
+                        ->rules(['regex:/^\d{2}:\d{2}$/'])
+                        ->required(),
+                    TextInput::make('jam_pulang_jumat')
+                        ->label('Jam mulai tap pulang (Khusus Jumat)')
+                        ->placeholder('09:30')
+                        ->rules(['regex:/^\d{2}:\d{2}$/'])
+                        ->required(),
+                    Toggle::make('auto_alfa_aktif')
+                        ->label('Aktifkan Auto-Alfa di akhir hari (16:30 WIB)')
+                        ->hintIcon(Heroicon::OutlinedInformationCircle, tooltip: 'Otomatis melewati hari Minggu, hari libur Kalender Akademik, hari Jumat untuk Dzuhur, dan sesi tanpa aktivitas (pulang dadakan).')
                         ->columnSpanFull(),
                 ]),
         ]);

@@ -7,6 +7,8 @@ use App\Enums\Semester;
 use App\Models\Gtk;
 use App\Models\Jadwal;
 use App\Models\JurnalMengajar;
+use App\Models\PengaturanPresensi;
+use App\Models\PresensiGtk;
 use App\Models\User;
 use App\Services\Jadwal\PolaJam;
 use Illuminate\Support\Carbon;
@@ -51,7 +53,8 @@ class PertemuanMengajar
                         'nama_guru' => $assignment->gtk->nama, 'nama_kelas' => $row->kelas->nama, 'nama_mapel' => $assignment->mataPelajaran->nama,
                         'jp_mulai' => $row->jp_ke, 'jp_selesai' => $row->jp_ke, 'mulai' => $pola->jamUntuk($hari, $row->jp_ke)?->mulai,
                         'waktu' => $pola->jamUntuk($hari, $row->jp_ke)?->rentang(), 'status' => 'belum_dicatat',
-                        'id' => null, 'materi' => null, 'kegiatan' => null, 'refleksi' => null, 'tindak_lanjut' => null, 'catatan_asli' => null,
+                        'id' => null, 'materi' => null, 'metode_pembelajaran' => null, 'media_pembelajaran' => null, 'pakai_buku_teks' => true,
+                        'kegiatan' => null, 'refleksi' => null, 'tindak_lanjut' => null, 'catatan_asli' => null,
                         'pelaksana_id' => null, 'alasan' => null, 'dibantu_ai' => false,
                     ]);
                 } else {
@@ -93,6 +96,7 @@ class PertemuanMengajar
             'catatan_asli' => ['nullable', 'string', 'max:3000'], 'kegiatan' => ['nullable', 'string', 'max:5000'],
             'refleksi' => ['nullable', 'string', 'max:3000'], 'tindak_lanjut' => ['nullable', 'string', 'max:3000'],
             'alasan' => ['nullable', 'string', 'max:500'], 'pelaksana_id' => ['nullable', 'integer', 'exists:gtks,id'], 'dibantu_ai' => ['nullable', 'boolean'],
+            'metode_pembelajaran' => ['nullable', 'string', 'max:60'], 'media_pembelajaran' => ['nullable', 'string', 'max:60'], 'pakai_buku_teks' => ['nullable', 'boolean'],
         ])->validate();
         if (($tanggal !== AksesHarian::hariIni() || ! $own || in_array($status, ['digantikan', 'tidak_terlaksana', 'kegiatan_pengganti'])) && blank($data['alasan'] ?? null)) {
             throw ValidationException::withMessages(['alasan' => 'Isi alasan pencatatan pengganti, kegiatan khusus, atau tanggal lampau.']);
@@ -117,13 +121,30 @@ class PertemuanMengajar
                 $record->alasan = $data['alasan'] ?? null;
             }
             if (! $hadirSaja) {
-                $record->fill(array_intersect_key($data, array_flip(['catatan_asli', 'materi', 'kegiatan', 'refleksi', 'tindak_lanjut', 'alasan', 'dibantu_ai'])));
+                $record->fill(array_intersect_key($data, array_flip([
+                    'catatan_asli', 'materi', 'metode_pembelajaran', 'media_pembelajaran', 'pakai_buku_teks',
+                    'kegiatan', 'refleksi', 'tindak_lanjut', 'alasan', 'dibantu_ai',
+                ])));
             }
             if ($record->exists && $record->getRawOriginal('status') !== 'hadir' && $record->isDirty() && blank($data['alasan'] ?? null)) {
                 throw ValidationException::withMessages(['alasan' => 'Isi alasan koreksi untuk mengubah jurnal tersimpan.']);
             }
             if ($own && $pelaksana === (int) $item['guru_id'] && $tanggal === AksesHarian::hariIni()) {
-                app(PresensiHarian::class)->gtk($user, Gtk::query()->findOrFail($pelaksana), $tanggal, 'hadir');
+                $pengaturan = PengaturanPresensi::aktif();
+                $sudahPresensiGtk = PresensiGtk::query()
+                    ->where('gtk_id', $pelaksana)
+                    ->whereDate('tanggal', $tanggal)
+                    ->exists();
+
+                if ($pengaturan->aktif && ! $sudahPresensiGtk) {
+                    throw ValidationException::withMessages([
+                        'presensi_gtk' => 'Anda belum melakukan Presensi GTK hari ini. Silakan presensi lokasi & foto terlebih dahulu.',
+                    ]);
+                }
+
+                if (! $sudahPresensiGtk) {
+                    app(PresensiHarian::class)->gtk($user, Gtk::query()->findOrFail($pelaksana), $tanggal, 'hadir');
+                }
             }
             $record->hadir_pada = $record->hadir_pada ?? ($status === 'tidak_terlaksana' ? null : now());
             $record->pencatat_id = $user->id;

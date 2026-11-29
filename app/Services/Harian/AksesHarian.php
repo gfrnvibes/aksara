@@ -25,10 +25,17 @@ class AksesHarian
         return $user->hasRole(config('filament-shield.super_admin.name')) || $user->can('View:PenugasanPiket');
     }
 
+    public static function ditugaskanPiket(User $user, string $tanggal): bool
+    {
+        return PenugasanPiket::query()
+            ->whereDate('tanggal', $tanggal)
+            ->whereHas('gtk', fn ($q) => $q->where('user_id', $user->id)->where('is_aktif', true))
+            ->exists();
+    }
+
     public static function piket(User $user, string $tanggal): bool
     {
-        return static::pengelola($user) || PenugasanPiket::query()->where('tanggal', $tanggal)
-            ->whereHas('gtk', fn ($q) => $q->where('user_id', $user->id)->where('is_aktif', true))->exists();
+        return static::pengelola($user) || static::ditugaskanPiket($user, $tanggal);
     }
 
     public static function kelas(User $user, Kelas $kelas, string $tanggal): bool

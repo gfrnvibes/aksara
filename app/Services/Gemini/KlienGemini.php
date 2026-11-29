@@ -140,6 +140,55 @@ class KlienGemini
      */
     public function hasilkan(string $instruksi, string $isi, array $generationConfig = [], ?int $timeout = null): string
     {
+        return $this->kirimPermintaan(
+            $instruksi,
+            [['text' => $isi]],
+            $generationConfig,
+            $timeout,
+        );
+    }
+
+    /**
+     * Calls Gemini with text and inline binary attachments (images/PDF) for OCR or answer-key extraction.
+     *
+     * @param  list<array{mime_type: string, data: string}>  $lampiran  Base64-encoded payloads.
+     * @param  array<string, mixed>  $generationConfig
+     *
+     * @throws ConnectionException
+     * @throws RequestException
+     * @throws RuntimeException when Gemini blocks the request or returns no text.
+     */
+    public function hasilkanMultimodal(
+        string $instruksi,
+        string $isi,
+        array $lampiran,
+        array $generationConfig = [],
+        ?int $timeout = null,
+    ): string {
+        $parts = [['text' => $isi]];
+
+        foreach ($lampiran as $berkas) {
+            $parts[] = [
+                'inlineData' => [
+                    'mimeType' => $berkas['mime_type'],
+                    'data' => $berkas['data'],
+                ],
+            ];
+        }
+
+        return $this->kirimPermintaan($instruksi, $parts, $generationConfig, $timeout);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $parts
+     * @param  array<string, mixed>  $generationConfig
+     *
+     * @throws ConnectionException
+     * @throws RequestException
+     * @throws RuntimeException
+     */
+    protected function kirimPermintaan(string $instruksi, array $parts, array $generationConfig, ?int $timeout): string
+    {
         $gagalTerakhir = null;
         $daftarKonfig = static::daftarKonfigurasi();
 
@@ -151,7 +200,7 @@ class KlienGemini
                     $hasil = $this->hasilkanDengan(
                         $model,
                         $instruksi,
-                        $isi,
+                        $parts,
                         $generationConfig,
                         $timeout ?? $konfig['timeout'],
                         $konfig['key'],
@@ -242,6 +291,7 @@ class KlienGemini
     }
 
     /**
+     * @param  list<array<string, mixed>>|string  $parts
      * @param  array<string, mixed>  $generationConfig
      *
      * @throws ConnectionException
@@ -251,17 +301,19 @@ class KlienGemini
     protected function hasilkanDengan(
         string $model,
         string $instruksi,
-        string $isi,
+        array|string $parts,
         array $generationConfig,
         int $timeout,
         ?string $apiKey = null,
     ): string {
+        $bagian = is_string($parts) ? [['text' => $parts]] : $parts;
+
         $respons = Http::withHeaders(['x-goog-api-key' => $apiKey ?? (string) config('services.gemini.key')])
             ->acceptJson()
             ->timeout($timeout)
             ->post(sprintf(static::ENDPOINT, $model), [
                 'systemInstruction' => ['parts' => [['text' => $instruksi]]],
-                'contents' => [['role' => 'user', 'parts' => [['text' => $isi]]]],
+                'contents' => [['role' => 'user', 'parts' => $bagian]],
                 'generationConfig' => ['maxOutputTokens' => 2048, ...$generationConfig],
             ])
             ->throw();

@@ -11,6 +11,7 @@ use App\Models\NilaiRapor;
 use App\Models\Rapor;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
+use App\Models\User;
 use App\Services\Kurikulum\SkemaPenilaian;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -70,7 +71,22 @@ class InputNilaiKelas extends Page
 
     public static function canAccess(): bool
     {
-        return Filament::auth()->user()?->can(static::IZIN) ?? false;
+        $user = Filament::auth()->user();
+
+        return $user instanceof User
+            && $user->can(static::IZIN)
+            && static::waliKelasGtkId($user) !== null;
+    }
+
+    protected static function waliKelasGtkId(mixed $user): ?int
+    {
+        if (! $user instanceof User || $user->gtk === null || ! $user->gtk->is_aktif) {
+            return null;
+        }
+
+        $gtkId = $user->gtk->id;
+
+        return Kelas::query()->aktif()->where('wali_kelas_id', $gtkId)->exists() ? $gtkId : null;
     }
 
     /**
@@ -258,7 +274,15 @@ class InputNilaiKelas extends Page
      */
     protected static function opsiKelas(?int $tahunAjaranId): array
     {
-        return Kelas::query()->aktif()->orderBy('tingkat')->orderBy('nama')->pluck('nama', 'id')->all();
+        $gtkId = static::waliKelasGtkId(Filament::auth()->user());
+
+        return Kelas::query()
+            ->aktif()
+            ->where('wali_kelas_id', $gtkId ?? 0)
+            ->orderBy('tingkat')
+            ->orderBy('nama')
+            ->pluck('nama', 'id')
+            ->all();
     }
 
     /**
@@ -275,7 +299,10 @@ class InputNilaiKelas extends Page
      */
     protected static function bolehMengisi(int $tahunAjaranId, int $kelasId, int $mataPelajaranId): bool
     {
-        return true;
+        $gtkId = static::waliKelasGtkId(Filament::auth()->user());
+
+        return $gtkId !== null
+            && Kelas::query()->aktif()->whereKey($kelasId)->where('wali_kelas_id', $gtkId)->exists();
     }
 
     protected static function muatNilai(Get $get, Set $set): void

@@ -19,6 +19,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -42,6 +43,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use UnitEnum;
 
 class GtkResource extends Resource
@@ -128,10 +130,27 @@ class GtkResource extends Resource
                                             ->label('PegID')
                                             ->maxLength(30)
                                             ->unique(ignoreRecord: true),
-                                        TextInput::make('jabatan')
-                                            ->label('Jabatan / Tugas Tambahan')
-                                            ->placeholder('Guru Mata Pelajaran')
-                                            ->maxLength(255),
+                                        TagsInput::make('jabatan')
+                                            ->label('Jabatan Struktur Sekolah / Tugas Tambahan')
+                                            ->placeholder('Tambah jabatan / tugas...')
+                                            ->separator(',')
+                                            ->suggestions([
+                                                'Kepala Madrasah',
+                                                'Wakil Kepala Bidang Kurikulum',
+                                                'Wakil Kepala Bidang Kesiswaan',
+                                                'Wakil Kepala Bidang Sarana Prasarana',
+                                                'Wakil Kepala Bidang Humas',
+                                                'Kepala Tata Usaha',
+                                                'Bendahara',
+                                                'Kepala Perpustakaan',
+                                                'Kepala Laboratorium',
+                                                'Guru Bimbingan Konseling',
+                                                'Guru Mata Pelajaran',
+                                                'Pembina Ekstrakurikuler',
+                                                'Staf Tata Usaha',
+                                                'Operator Madrasah',
+                                            ])
+                                            ->helperText('Bisa lebih dari satu. Tekan Enter setelah memilih atau mengetik jabatan.'),
                                         DatePicker::make('tmt_tugas')
                                             ->label('TMT Tugas'),
                                         TextInput::make('nomor_kode')
@@ -195,8 +214,9 @@ class GtkResource extends Resource
                                     Text::make('Simpan perubahan identitas GTK sebelum mengatur akun. Akun baru atau akun yang direset wajib mengganti password saat masuk pertama kali.')
                                         ->color('gray')->visibleOn('edit'),
                                     TextInput::make('password_akun')->label('Password awal / password baru')->password()->revealable()
+                                        ->default(AkunGtk::PASSWORD_BAWAAN)
                                         ->autocomplete('new-password')->minLength(6)->maxLength(255)->dehydrated(false)
-                                        ->helperText('Minimal 6 karakter. Tekan Buat akun login atau Reset password untuk menerapkannya.')
+                                        ->helperText('Minimal 6 karakter (bawaan: '.AkunGtk::PASSWORD_BAWAAN.'). Tekan Buat akun login atau Reset password untuk menerapkannya.')
                                         ->visible(fn (?Gtk $record): bool => $record !== null && static::canEdit($record) && ($record->user_id === null || AkunGtk::bolehDireset($record, auth()->user()))),
                                     Actions::make(fn (?Gtk $record): array => $record === null ? [] : [static::aksiAkunDalamForm(static::aksiBuatAkun()), static::aksiAkunDalamForm(static::aksiResetPassword())])
                                         ->key('aksiAkun')->visibleOn('edit'),
@@ -214,12 +234,63 @@ class GtkResource extends Resource
     {
         return $table
             ->defaultSort('nama')
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('user'))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
+                'user.roles',
+                'kelasPerwalian' => fn ($q) => $q->aktif()->orderBy('nama'),
+                'ekstrakurikulerBinaan' => fn ($q) => $q->where('is_aktif', true)->orderBy('nama'),
+            ]))
             ->columns([
                 TextColumn::make('nama')
                     ->searchable()
-                    ->sortable()
-                    ->description(fn (Gtk $record): ?string => $record->jabatan),
+                    ->sortable(),
+                TextColumn::make('jabatan_dan_tugas')
+                    ->label('Jabatan & Tugas')
+                    ->badge()
+                    ->wrap()
+                    ->limitList(2)
+                    ->expandableLimitedList()
+                    ->color(fn (string $state): string => match (true) {
+                        str_starts_with($state, 'Wali Kelas ') => 'info',
+                        str_starts_with($state, 'Pembina ') => 'success',
+                        in_array($state, ['Super Admin', 'Kepala Madrasah', 'Wk Kurikulum', 'Wk Kesiswaan', 'Bendahara', 'Operator', 'Tata Usaha', 'Tim Akreditasi', 'Wali Kelas'], true) => 'warning',
+                        default => 'primary',
+                    })
+                    ->getStateUsing(function (Gtk $record): array {
+                        $items = [];
+                        if (filled($record->jabatan)) {
+                            foreach (explode(',', $record->jabatan) as $bagian) {
+                                $trimmed = trim($bagian);
+                                if ($trimmed !== '') {
+                                    $items[] = $trimmed;
+                                }
+                            }
+                        }
+
+                        $punyaWaliKelasSpesifik = $record->kelasPerwalian->isNotEmpty();
+                        foreach ($record->kelasPerwalian as $kelas) {
+                            $items[] = "Wali Kelas {$kelas->nama}";
+                        }
+
+                        foreach ($record->ekstrakurikulerBinaan as $ekskul) {
+                            $items[] = "Pembina {$ekskul->nama}";
+                        }
+
+                        foreach ($record->user?->roles ?? [] as $role) {
+                            $label = Str::headline($role->name);
+                            if ($label === 'Wali Kelas' && $punyaWaliKelasSpesifik) {
+                                continue;
+                            }
+                            $items[] = $label;
+                        }
+
+                        return array_values(array_unique($items));
+                    })
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(function (Builder $q) use ($search): void {
+                        $q->where('jabatan', 'like', "%{$search}%")
+                            ->orWhereHas('user.roles', fn (Builder $rq) => $rq->where('name', 'like', '%'.str_replace(' ', '_', strtolower($search)).'%'));
+                    }))
+                    ->placeholder('-')
+                    ->toggleable(),
                 TextColumn::make('nip')
                     ->label('NIP')
                     ->searchable()
@@ -296,19 +367,22 @@ class GtkResource extends Resource
     protected static function aksiAkunDalamForm(Action $action): Action
     {
         return $action->schema([])->mutateDataUsing(function (Get $get): array {
-            $valid = Validator::make(['data' => ['password_akun' => $get('password_akun')]], [
+            $isian = $get('password_akun');
+            $password = ($isian === null || $isian === '') ? AkunGtk::PASSWORD_BAWAAN : $isian;
+            $valid = Validator::make(['data' => ['password_akun' => $password]], [
                 'data.password_akun' => ['required', 'string', 'min:6', 'max:255'],
             ])->validate();
 
             return ['password_awal' => $valid['data']['password_akun']];
-        })->after(fn (Set $set) => $set('password_akun', null));
+        })->after(fn (Set $set) => $set('password_akun', AkunGtk::PASSWORD_BAWAAN));
     }
 
     protected static function fieldPasswordAwal(): TextInput
     {
         return TextInput::make('password_awal')
             ->label('Password awal')
-            ->helperText('Sampaikan password ini kepada guru. Guru wajib menggantinya saat pertama kali masuk.')
+            ->default(AkunGtk::PASSWORD_BAWAAN)
+            ->helperText('Minimal 6 karakter (bawaan: '.AkunGtk::PASSWORD_BAWAAN.'). Guru wajib menggantinya saat pertama kali masuk.')
             ->required()
             ->minLength(6)
             ->maxLength(255);
@@ -323,7 +397,7 @@ class GtkResource extends Resource
             ->modalWidth('md')
             ->modalDescription(fn (Gtk $record): string => AkunGtk::punyaIdentitasLogin($record)
                 ? 'Guru masuk ke panel guru dengan: '.implode(' / ', AkunGtk::identitasLogin($record)).'.'
-                : 'Isi dulu NIP, NUPTK, No. HP, atau email GTK ini supaya ada yang bisa dipakai untuk masuk.')
+                : 'Akun tetap dibuat dengan password bawaan. Lengkapi NIP, NUPTK, No. HP, atau email agar guru bisa login.')
             ->schema([static::fieldPasswordAwal()])
             ->action(function (array $data, Gtk $record, Action $action): void {
                 $record->refresh();
@@ -332,16 +406,15 @@ class GtkResource extends Resource
                     Notification::make()->warning()->title('GTK sudah memiliki akun login')->send();
                     $action->halt();
                 }
-                if (! AkunGtk::punyaIdentitasLogin($record)) {
-                    Notification::make()->danger()->title('Akun belum bisa dibuat')->body('Isi dulu NIP, NUPTK, No. HP, atau email GTK ini.')->send();
 
-                    $action->halt();
-                }
-
-                app(AkunGtk::class)->buat($record, $data['password_awal']);
+                app(AkunGtk::class)->buat($record, $data['password_awal'] ?: AkunGtk::PASSWORD_BAWAAN);
                 $record->refresh();
 
-                Notification::make()->success()->title('Akun login dibuat')->send();
+                $notifikasi = Notification::make()->success()->title('Akun login dibuat');
+                if (! AkunGtk::punyaIdentitasLogin($record)) {
+                    $notifikasi->body('Password bawaan sudah aktif. Lengkapi NIP, NUPTK, No. HP, atau email GTK ini agar bisa digunakan untuk login.');
+                }
+                $notifikasi->send();
             });
     }
 
@@ -385,14 +458,12 @@ class GtkResource extends Resource
                         continue;
                     }
 
+                    $akun->buat($gtk, $data['password_awal'] ?: AkunGtk::PASSWORD_BAWAAN);
+                    $dibuat++;
+
                     if (! AkunGtk::punyaIdentitasLogin($gtk)) {
                         $tanpaIdentitas[] = $gtk->nama;
-
-                        continue;
                     }
-
-                    $akun->buat($gtk, $data['password_awal']);
-                    $dibuat++;
                 }
 
                 $notifikasi = Notification::make()
@@ -401,7 +472,7 @@ class GtkResource extends Resource
 
                 if ($tanpaIdentitas !== []) {
                     $notifikasi->warning()
-                        ->body('Belum dibuat karena NIP, NUPTK, No. HP, dan email kosong: '.implode(', ', $tanpaIdentitas).'.')
+                        ->body('Akun dibuat dengan password bawaan, lengkapi NIP/NUPTK/No. HP/email agar bisa login: '.implode(', ', $tanpaIdentitas).'.')
                         ->persistent();
                 }
 

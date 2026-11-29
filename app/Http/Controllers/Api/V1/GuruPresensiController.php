@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Kelas;
+use App\Models\PengaturanPresensi;
 use App\Models\PresensiSiswa;
 use App\Models\Siswa;
 use App\Models\User;
@@ -26,24 +27,49 @@ class GuruPresensiController extends Controller
         $tanggal = (string) ($data['tanggal'] ?? AksesHarian::hariIni());
         AksesHarian::tanggal($tanggal, true);
         $piket = AksesHarian::piket($user, $tanggal);
+        $bisaSemuaKelas = $piket || $user->hasRole('tata_usaha');
+        $tahun = AksesHarian::tahun($tanggal);
+        $pengaturan = PengaturanPresensi::aktif();
+
+        $sudahPresensiKelas = $bisaSemuaKelas
+            ? PresensiSiswa::query()
+                ->whereDate('tanggal', $tanggal)
+                ->selectRaw('kelas_id, COUNT(*) as total')
+                ->groupBy('kelas_id')
+                ->pluck('total', 'kelas_id')
+            : collect();
 
         $kelas = Kelas::query()
             ->aktif()
-            ->when(! $piket, fn ($q) => $q->where('wali_kelas_id', $user->gtk->id))
+            ->when(! $bisaSemuaKelas, fn ($q) => $q->where('wali_kelas_id', $user->gtk->id))
             ->orderBy('tingkat')
             ->orderBy('nama')
             ->get(['id', 'nama', 'tingkat'])
-            ->map(fn (Kelas $item): array => [
-                'id' => $item->id,
-                'nama' => $item->nama,
-                'tingkat' => $item->tingkat,
-            ])
+            ->map(function (Kelas $item) use ($bisaSemuaKelas, $sudahPresensiKelas, $tahun): array {
+                $row = [
+                    'id' => $item->id,
+                    'nama' => $item->nama,
+                    'tingkat' => $item->tingkat,
+                ];
+
+                if ($bisaSemuaKelas) {
+                    $tercatat = (int) ($sudahPresensiKelas->get($item->id) ?? 0);
+                    $totalSiswa = Siswa::query()->anggotaKelas($item->id, $tahun->id)->count();
+                    $row['sudah_presensi'] = $tercatat > 0;
+                    $row['tercatat'] = $tercatat;
+                    $row['total_siswa'] = $totalSiswa;
+                }
+
+                return $row;
+            })
             ->values()
             ->all();
 
         return response()->json([
             'tanggal' => $tanggal,
             'piket' => $piket,
+            'boleh_kelas' => $bisaSemuaKelas || $kelas !== [],
+            'mode_presensi_kelas' => $pengaturan->mode_presensi_kelas,
             'status_opsi' => PresensiSiswa::STATUS,
             'kelas' => $kelas,
         ]);
@@ -82,6 +108,8 @@ class GuruPresensiController extends Controller
                     'nis' => $item->nis,
                     'nama' => $item->nama_lengkap,
                     'status' => $catatan?->status,
+                    'jam_masuk' => $catatan?->jam_masuk,
+                    'jam_pulang' => $catatan?->jam_pulang,
                     'terlambat_menit' => $catatan->terlambat_menit ?? 0,
                     'catatan' => $catatan?->catatan,
                 ];

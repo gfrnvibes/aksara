@@ -135,6 +135,16 @@ class Gtk extends Model implements ProvidesActivityTitle, TerlindungDariHapus
     }
 
     /**
+     * The extracurriculars this GTK advises.
+     *
+     * @return HasMany<Ekstrakurikuler, $this>
+     */
+    public function ekstrakurikulerBinaan(): HasMany
+    {
+        return $this->hasMany(Ekstrakurikuler::class, 'pembina_id');
+    }
+
+    /**
      * @return HasMany<PembagianMengajar, $this>
      */
     public function pembagianMengajar(): HasMany

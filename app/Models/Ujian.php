@@ -20,23 +20,35 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property string $nama
+ * @property string $sumber_soal 'bank_soal' | 'mgmp'
  * @property int $tahun_ajaran_id
+ * @property int|null $kegiatan_ujian_id
  * @property Semester $semester
  * @property int $mata_pelajaran_id
  * @property int $tingkat
  * @property Carbon|null $tanggal
  * @property int $durasi_menit
  * @property int $jumlah_paket
+ * @property int $kkm
  * @property string|null $petunjuk
+ * @property list<array{nomor: int, jenis: string, bobot?: int, jumlah_opsi?: int, jumlah_pernyataan?: int}>|null $struktur_soal
+ * @property string|null $naskah_path
+ * @property array<string|int, mixed>|null $kunci_jawaban
+ * @property string $status_kunci 'belum' | 'draf_ai' | 'terverifikasi'
  * @property int|null $user_id The author.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TahunAjaran $tahunAjaran
+ * @property-read KegiatanUjian|null $kegiatanUjian
  * @property-read MataPelajaran $mataPelajaran
  * @property-read Collection<int, ButirUjian> $butir
  * @property-read Collection<int, PesertaUjian> $peserta
  */
-#[Fillable(['nama', 'tahun_ajaran_id', 'semester', 'mata_pelajaran_id', 'tingkat', 'tanggal', 'durasi_menit', 'jumlah_paket', 'petunjuk', 'user_id'])]
+#[Fillable([
+    'nama', 'sumber_soal', 'tahun_ajaran_id', 'kegiatan_ujian_id', 'semester', 'mata_pelajaran_id',
+    'tingkat', 'tanggal', 'durasi_menit', 'jumlah_paket', 'kkm', 'petunjuk',
+    'struktur_soal', 'naskah_path', 'kunci_jawaban', 'status_kunci', 'user_id',
+])]
 class Ujian extends Model implements ProvidesActivityTitle
 {
     use CatatAktivitas;
@@ -46,6 +58,16 @@ class Ujian extends Model implements ProvidesActivityTitle
 
     public const int PAKET_MAKS = 4;
 
+    public const string SUMBER_BANK_SOAL = 'bank_soal';
+
+    public const string SUMBER_MGMP = 'mgmp';
+
+    public const string KUNCI_BELUM = 'belum';
+
+    public const string KUNCI_DRAF_AI = 'draf_ai';
+
+    public const string KUNCI_TERVERIFIKASI = 'terverifikasi';
+
     protected function casts(): array
     {
         return [
@@ -54,7 +76,28 @@ class Ujian extends Model implements ProvidesActivityTitle
             'tanggal' => 'date',
             'durasi_menit' => 'integer',
             'jumlah_paket' => 'integer',
+            'kkm' => 'integer',
+            'struktur_soal' => 'array',
+            'kunci_jawaban' => 'array',
         ];
+    }
+
+    public function isMgmp(): bool
+    {
+        return $this->sumber_soal === static::SUMBER_MGMP;
+    }
+
+    public function totalBobotMgmp(): int
+    {
+        return (int) collect($this->struktur_soal ?? [])->sum(fn (array $item): int => max(1, (int) ($item['bobot'] ?? 1)));
+    }
+
+    /**
+     * @return BelongsTo<KegiatanUjian, $this>
+     */
+    public function kegiatanUjian(): BelongsTo
+    {
+        return $this->belongsTo(KegiatanUjian::class);
     }
 
     /**
