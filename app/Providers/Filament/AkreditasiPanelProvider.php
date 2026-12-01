@@ -26,6 +26,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Openplain\FilamentShadcnTheme\Color as ShadcnColor;
 
 class AkreditasiPanelProvider extends PanelProvider
 {
@@ -41,7 +42,8 @@ class AkreditasiPanelProvider extends PanelProvider
             ->brandLogoHeight('2.5rem')
             ->favicon(asset('LOGO%20ATTAUFIQ%20Revisi.png'))
             ->colors([
-                'primary' => Color::Emerald,
+                'primary' => ShadcnColor::Default,
+                'gray' => Color::Zinc,
             ])
             ->font('Geist')
             ->monoFont('Geist Mono')

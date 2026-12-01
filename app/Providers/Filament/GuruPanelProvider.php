@@ -26,6 +26,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Openplain\FilamentShadcnTheme\Color as ShadcnColor;
 
 /**
  * The teacher panel: a short menu with only the teacher's own work — their classes, their subjects' grades and

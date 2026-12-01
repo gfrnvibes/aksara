@@ -27,6 +27,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Openplain\FilamentShadcnTheme\Color as ShadcnColor;
 
 /**
  * The exam panel for teachers and curriculum staff: question bank, and later exam papers and answer sheets.
@@ -45,7 +46,7 @@ class UjianPanelProvider extends PanelProvider
             ->brandLogoHeight('2.5rem')
             ->favicon(asset('LOGO%20ATTAUFIQ%20Revisi.png'))
             ->colors([
-                'primary' => Color::Emerald,
+                'primary' => Color::Amber,
             ])
             ->font('Geist')
             ->monoFont('Geist Mono')

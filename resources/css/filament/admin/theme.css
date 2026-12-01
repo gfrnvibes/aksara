@@ -6,26 +6,23 @@
 
 /*
 |--------------------------------------------------------------------------
-| Tema "tajam & ringkas"
+| Tema semua panel — gaya shadcn/ui
 |--------------------------------------------------------------------------
 |
-| Sudut siku (tanpa lengkungan kecuali avatar/toggle), jarak lebih rapat,
-| label tabel dan grup navigasi berhuruf kapital kecil, serta angka dengan
-| huruf monospace. Lengkungan dan jarak diatur lewat token Tailwind sehingga
-| semua komponen Filament ikut berubah tanpa menimpa satu per satu.
+| Warna berasal dari openplain/filament-shadcn-theme (Color::Default + gray
+| Zinc) yang diatur di setiap PanelProvider; paket itu juga menyuntikkan CSS
+| pembalik warna untuk dark mode. File ini menambahkan bentuk khas shadcn:
+| sudut membulat, garis tepi tipis, bayangan sangat halus, dan navigasi aktif
+| berlatar abu-abu muda.
 |
 */
 
 @theme {
-    --radius-xs: 0;
-    --radius-sm: 0;
-    --radius-md: 0;
-    --radius-lg: 0;
-    --radius-xl: 0;
-    --radius-2xl: 0;
-    --radius-3xl: 0;
-    --radius-4xl: 0;
-    --spacing: 0.21rem;
+    --radius-sm: 0.25rem;
+    --radius-md: 0.375rem;
+    --radius-lg: 0.5rem;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 0.75rem;
 }
 
 /*
@@ -38,36 +35,47 @@ html.fi {
 
 @media (min-width: 1536px) {
     html.fi {
-        --sidebar-width: 16rem;
+        --sidebar-width: 15rem;
     }
 }
 
 @media (min-width: 1920px) {
     html.fi {
-        --sidebar-width: 18rem;
+        --sidebar-width: 16rem;
     }
 }
 
 @layer components {
-    /* Kartu: garis tipis tanpa bayangan. */
+    /* Kartu: garis tipis + bayangan sangat halus seperti <Card> shadcn. */
     .fi-section:not(.fi-section-not-contained):not(.fi-aside),
     .fi-section:not(.fi-section-not-contained).fi-aside > .fi-section-content-ctn,
     .fi-ta-ctn,
     .fi-wi-stats-overview-stat,
-    .fi-tabs:not(.fi-contained),
-    .fi-input-wrp,
-    .fi-dropdown-panel,
-    .fi-modal-window {
-        @apply shadow-none ring-gray-950/10 dark:ring-white/10;
+    .fi-tabs.fi-contained {
+        @apply rounded-xl shadow-xs ring-1 ring-gray-200 dark:ring-white/10;
     }
 
-    /* Judul halaman lebih kecil dan sejajar dengan tombol aksi */
+    .fi-dropdown-panel,
+    .fi-modal-window {
+        @apply rounded-lg shadow-md ring-1 ring-gray-200 dark:ring-white/10;
+    }
+
+    .fi-input-wrp,
+    .fi-btn {
+        @apply rounded-md shadow-xs;
+    }
+
+    .fi-badge {
+        @apply rounded-md;
+    }
+
+    /* Judul halaman sejajar dengan tombol aksi. */
     .fi-header {
         @apply sm:items-center;
     }
 
     .fi-header-heading {
-        @apply text-xl sm:text-2xl;
+        @apply text-xl font-semibold tracking-tight sm:text-2xl;
     }
 
     .fi-header-subheading {
@@ -78,20 +86,52 @@ html.fi {
         @apply sm:self-center;
     }
 
-    /* Navigasi samping: garis kanan sepanjang layar dan garis di bawah nama aplikasi. */
+    /* Sidebar: garis kanan tipis, item aktif berlatar abu-abu muda. */
     .fi-main-sidebar {
-        @apply lg:relative lg:border-e lg:border-gray-950/10 dark:lg:border-white/10;
+        @apply lg:relative lg:border-e lg:border-gray-200 dark:lg:border-white/10;
+    }
+
+    .fi-main-sidebar .fi-sidebar-header {
+        @apply border-b border-gray-200 dark:border-white/10;
+    }
+
+    .fi-sidebar-nav {
+        @apply gap-y-2.5 px-3.5 py-3;
+    }
+
+    .fi-sidebar-nav-groups {
+        @apply gap-y-2.5;
+    }
+
+    .fi-sidebar-group-items {
+        @apply gap-y-0.5;
+    }
+
+    .fi-sidebar-item-btn {
+        @apply rounded-md py-1.5;
+    }
+
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+        @apply bg-gray-100 dark:bg-white/10;
+    }
+
+    .fi-sidebar-group-label {
+        @apply text-xs font-medium text-gray-500 dark:text-gray-400;
     }
 
     .fi-main {
         @apply min-w-0 max-w-full;
     }
 
-    .fi-ta-ctn,
+    .fi-ta-ctn {
+        @apply max-w-full overflow-visible;
+    }
+
     .fi-ta-content-ctn {
         @apply max-w-full overflow-x-auto;
     }
 
+    /* Pegangan ubah lebar sidebar (filament.components.sidebar-resize). */
     .fi-sidebar-resize-handle {
         position: absolute;
         top: 0;
@@ -105,112 +145,27 @@ html.fi {
 
     .fi-sidebar-resize-handle:hover,
     .fi-sidebar-resize-handle.is-resizing {
-        background-color: var(--color-primary-500, #10b981);
+        background-color: var(--color-gray-400);
         opacity: 0.45;
     }
 
-    .fi-main-sidebar .fi-sidebar-header {
-        @apply border-b border-gray-950/10 dark:border-white/10;
-    }
-
-    .fi-sidebar-nav {
-        @apply gap-y-5;
-    }
-
-    .fi-sidebar-nav-groups {
-        @apply gap-y-5;
-    }
-
-    .fi-sidebar-nav {
-        @apply px-4;
-    }
-
-    .fi-sidebar-group-label,
-    .fi-ta-header-cell,
-    .fi-wi-stats-overview-stat .fi-wi-stats-overview-stat-label,
-    .fi-badge {
-        font-family: var(--font-mono);
-    }
-
-    .fi-sidebar-group-label {
-        @apply text-xs font-semibold tracking-wider uppercase;
-    }
-
-    .fi-sidebar-group,
-    .fi-sidebar-group-items {
-        @apply gap-y-0.5;
-    }
-
-    .fi-sidebar-item-btn {
-        @apply border-s-2 border-transparent;
-    }
-
-    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
-        @apply border-primary-600 bg-primary-50/60 dark:border-primary-400 dark:bg-white/5;
-    }
-
-    /* Tab bergaris bawah, bukan kotak berisi. */
-    .fi-tabs:not(.fi-contained):not(.fi-vertical) {
-        @apply mx-0 gap-x-0 bg-transparent p-0 ring-0 dark:bg-transparent;
-        box-shadow: inset 0 -1px 0 var(--color-gray-200);
-    }
-
-    .dark .fi-tabs:not(.fi-contained):not(.fi-vertical) {
-        box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.1);
-    }
-
-    .fi-tabs:not(.fi-vertical) .fi-tabs-item {
-        @apply border-b-2 border-transparent px-3 py-2 hover:bg-transparent focus-visible:bg-transparent dark:hover:bg-transparent;
-
-        &.fi-active {
-            @apply border-primary-600 bg-transparent dark:border-primary-400 dark:bg-transparent;
-        }
-    }
-
-    /* Tabel: kepala kolom kapital kecil, baris rapat, angka monospace. */
+    /* Tabel: kepala kolom netral, baris rapat. */
     .fi-ta-header-cell {
-        @apply py-2 text-xs tracking-wider text-gray-500 uppercase dark:text-gray-400;
+        @apply py-2.5 text-xs font-medium text-gray-500 dark:text-gray-400;
     }
 
-    .fi-ta-header-cell .fi-ta-header-cell-sort-btn {
-        @apply text-xs tracking-wider uppercase;
-    }
-
-    .fi-ta-table > thead > tr {
-        @apply bg-gray-50 dark:bg-white/5;
-    }
-
-    .fi-ta-text:not(.fi-inline) {
-        @apply py-1.5;
-    }
-
+    .fi-ta-text:not(.fi-inline),
     .fi-ta-cell:has(.fi-ta-actions),
     .fi-ta-cell:has(.fi-ta-record-checkbox) {
-        @apply py-1.5;
+        @apply py-2;
     }
 
-    /* Tabel non-compact khusus (Jadwal Pelajaran & Pengguna) */
-    .ta-normal .fi-ta-header-cell {
-        @apply py-3.5;
-    }
-
+    /* Tabel non-compact khusus (Jadwal Pelajaran, Pengguna, Akreditasi). */
+    .ta-normal .fi-ta-header-cell,
     .ta-normal .fi-ta-text:not(.fi-inline),
     .ta-normal .fi-ta-cell:has(.fi-ta-actions),
     .ta-normal .fi-ta-cell:has(.fi-ta-record-checkbox) {
         @apply py-3.5;
-    }
-
-    .fi-section-header {
-        @apply px-4 py-2.5;
-    }
-
-    .fi-section-content {
-        @apply p-4;
-    }
-
-    .fi-ta-cell + .fi-ta-cell,
-    .fi-ta-header-cell + .fi-ta-header-cell {
-        @apply border-s border-gray-100 dark:border-white/5;
     }
 
     html.fi,
@@ -219,43 +174,20 @@ html.fi {
         font-variant-numeric: tabular-nums;
     }
 
-    input[type='number'],
-    .fi-font-mono,
-    .font-mono,
-    .fi-ta-text.fi-align-end,
-    .fi-ta-text.fi-align-right,
-    .fi-ta-summary-row,
-    .fi-wi-stats-overview-stat-value,
-    .fi-tabs-item .fi-badge,
-    .fi-sidebar-item-badge-ctn .fi-badge,
-    .fi-pagination,
-    .fi-badge {
-        font-family: var(--font-mono);
-        font-variant-numeric: tabular-nums;
+    /* Kartu statistik. */
+    .fi-wi-stats-overview-stat {
+        @apply p-4;
     }
 
-    /* Badge kapital kecil dengan garis tepi tajam. */
-    .fi-badge {
-        @apply py-0.5 text-[0.6875rem] tracking-wide uppercase ring-1 ring-inset;
+    .fi-wi-stats-overview-stat .fi-wi-stats-overview-stat-label {
+        @apply text-sm font-medium;
     }
 
-    .fi-tabs-item .fi-badge,
-    .fi-sidebar-item-badge-ctn .fi-badge {
-        @apply normal-case tracking-normal;
+    .fi-wi-stats-overview-stat .fi-wi-stats-overview-stat-value {
+        @apply text-2xl font-semibold tracking-tight;
     }
 
-    /* Checkbox & Radio tajam tanpa rounded (Toggle tetap bawaan Filament) */
-    input[type='checkbox'],
-    .fi-checkbox-input {
-        border-radius: 0 !important;
-    }
-
-    .fi-fo-radio input[type='radio'],
-    .fi-radio-input {
-        border-radius: 2px !important;
-    }
-
-    /* Tombol khusus Generate AI: pill ungu tanpa shadow dengan ikon putih */
+    /* Tombol khusus Generate AI: pill ungu tanpa shadow dengan ikon putih. */
     .btn-ai-generate {
         border-radius: 9999px !important;
         background: linear-gradient(135deg, #7c3aed 0%, #9333ea 45%, #c084fc 100%) !important;
@@ -282,69 +214,62 @@ html.fi {
         height: 1.5rem !important;
         color: #ffffff !important;
     }
-
-    /* Kartu statistik. */
-    .fi-wi-stats-overview-stat {
-        @apply p-3.5;
-    }
-
-    .fi-wi-stats-overview-stat .fi-wi-stats-overview-stat-label {
-        @apply text-xs tracking-wider uppercase;
-    }
-
-    .fi-wi-stats-overview-stat .fi-wi-stats-overview-stat-value {
-        @apply text-2xl font-semibold;
-    }
 }
 
-
-/* Financial cards use the same status colors as the treasurer's tables. */
+/* Kartu keuangan Bendahara: ringkas, tanpa garis tepi, warna status pada angka & ikon. */
 @layer components {
     .keuangan-stat {
-        @apply border-t-4 transition duration-150;
+        @apply p-3 transition duration-150;
     }
+
+    .keuangan-stat .fi-wi-stats-overview-stat-label {
+        @apply text-xs;
+    }
+
+    .keuangan-stat .fi-wi-stats-overview-stat-value {
+        @apply text-lg;
+    }
+
+    .keuangan-stat .fi-wi-stats-overview-stat-description {
+        @apply text-xs;
+    }
+
     a.keuangan-stat,
-    .keuangan-stat[role="button"] {
-        @apply hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500;
+    .keuangan-stat[role='button'] {
+        @apply hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-400;
     }
-    .keuangan-stat-masuk {
-        @apply border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/25;
-    }
+
     .keuangan-stat-masuk .fi-wi-stats-overview-stat-value,
     .keuangan-stat-masuk .fi-wi-stats-overview-stat-label-ctn > .fi-icon {
         @apply text-emerald-700 dark:text-emerald-400;
     }
-    .keuangan-stat-keluar {
-        @apply border-slate-400 bg-slate-50 dark:bg-slate-800/40;
-    }
+
     .keuangan-stat-keluar .fi-wi-stats-overview-stat-value,
     .keuangan-stat-keluar .fi-wi-stats-overview-stat-label-ctn > .fi-icon {
         @apply text-slate-600 dark:text-slate-300;
     }
-    .keuangan-stat-sisa {
-        @apply border-red-500 bg-red-50/70 dark:bg-red-950/25;
-    }
+
     .keuangan-stat-sisa .fi-wi-stats-overview-stat-value,
     .keuangan-stat-sisa .fi-wi-stats-overview-stat-label-ctn > .fi-icon {
         @apply text-red-600 dark:text-red-400;
     }
-    .keuangan-stat-saldo {
-        @apply border-blue-500 bg-blue-50/70 dark:bg-blue-950/25;
-    }
+
     .keuangan-stat-saldo .fi-wi-stats-overview-stat-value,
     .keuangan-stat-saldo .fi-wi-stats-overview-stat-label-ctn > .fi-icon {
         @apply text-blue-700 dark:text-blue-400;
     }
 }
 
-/* Bank soal: the question editor stretches to the height of the image panel beside it. */
+/* Bank soal: editor pertanyaan setinggi panel gambar di sampingnya. */
 @layer components {
     .fi-sc-component:has(> .soal-pertanyaan) {
         @apply h-full;
     }
+
     .soal-pertanyaan {
         @apply flex h-full flex-col;
     }
+
     .soal-pertanyaan .fi-fo-field-content-col,
     .soal-pertanyaan .fi-input-wrp,
     .soal-pertanyaan .fi-input-wrp-content-ctn,
@@ -353,13 +278,16 @@ html.fi {
     .soal-pertanyaan .fi-fo-rich-editor-main {
         @apply flex flex-auto flex-col;
     }
+
     .soal-pertanyaan .fi-fo-rich-editor-toolbar {
         @apply flex-none;
     }
+
     .soal-pertanyaan .fi-fo-rich-editor-content {
         @apply flex-auto;
     }
-    /* Centre the "Benar" switch in its table cell. */
+
+    /* Saklar "Benar" di tengah sel tabel. */
     .soal-tengah {
         @apply flex justify-center;
     }

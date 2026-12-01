@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Login;
 use App\Filament\Guru\Pages\RekapHarian;
+use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\Activities\ActivityResource;
 use App\Models\User;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
@@ -17,7 +18,6 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -44,7 +44,8 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogoHeight('2.5rem')
             ->favicon(asset('LOGO%20ATTAUFIQ%20Revisi.png'))
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::Green,
+                'gray' => Color::Zinc,
             ])
             ->font('Geist')
             ->monoFont('Geist Mono')
