@@ -1,9 +1,12 @@
 @php
     /** @var \App\Models\Ujian $ujian */
-    /** @var \Illuminate\Database\Eloquent\Collection<int, \App\Models\PesertaUjian> $peserta */
-    /** @var \Illuminate\Support\Collection<int, \App\Models\PenempatanUjian> $penempatan */
     use App\Enums\JenisSoal;
+    use App\Filament\Resources\Kelas\KelasResource;
     use App\Services\Cbt\NaskahUjian;
+
+    $tingkatLabel = KelasResource::getTingkatOptions()[$ujian->tingkat] ?? $ujian->tingkat;
+    $daftarPaket = $ujian->daftarPaket();
+    $huruf = ['A', 'B', 'C', 'D', 'E'];
 
     $struktur = $ujian->isMgmp()
         ? ($ujian->struktur_soal ?? collect(range(1, 40))->map(fn (int $n): array => ['nomor' => $n, 'jenis' => 'pg', 'jumlah_opsi' => 4, 'bobot' => 1])->all())
@@ -22,32 +25,29 @@
     $benarSalah = collect($struktur)->filter(fn (array $s): bool => ($s['jenis'] ?? '') === JenisSoal::BenarSalah->value)->values();
     $menjodohkan = collect($struktur)->filter(fn (array $s): bool => ($s['jenis'] ?? '') === JenisSoal::Menjodohkan->value)->values();
     $esai = collect($struktur)->filter(fn (array $s): bool => ($s['jenis'] ?? '') === JenisSoal::Esai->value)->values();
-    $huruf = ['A', 'B', 'C', 'D', 'E'];
 @endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <title>LJK Standar Aksara · {{ $ujian->nama }}</title>
+    <title>Lembar Jawaban Siswa · {{ $ujian->nama }}</title>
     <style>
         @page { size: A4 portrait; margin: 6mm; }
-        body { font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; color: #000; margin: 0; }
+        body { font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; color: #000; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .tanpa-cetak { position: sticky; top: 0; background: #fffbe6; border-bottom: 1px solid #e5d9a8; padding: 8px 12px; font-size: 12px; z-index: 10; }
-        .lembar-ljk { position: relative; width: 196mm; min-height: 280mm; margin: 0 auto; padding: 5mm 6mm; box-sizing: border-box; page-break-after: always; }
+        .lembar-ljk { position: relative; width: 196mm; min-height: 280mm; margin: 0 auto; padding: 7mm 8mm 6mm; box-sizing: border-box; page-break-after: always; }
         .lembar-ljk:last-child { page-break-after: auto; }
-        .marker { position: absolute; width: 5.5mm; height: 5.5mm; background: #000; }
-        .marker.tl { top: 1.5mm; left: 1.5mm; }
-        .marker.tr { top: 1.5mm; right: 1.5mm; }
-        .marker.bl { bottom: 1.5mm; left: 1.5mm; }
-        .marker.br { bottom: 1.5mm; right: 1.5mm; }
-        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1.5px solid #000; padding-bottom: 2mm; margin-bottom: 2mm; }
-        .identitas { flex: 1; }
-        .identitas h1 { font-size: 11pt; margin: 0 0 1.5mm; text-transform: uppercase; }
-        .identitas table { width: 100%; border-collapse: collapse; font-size: 8pt; }
-        .identitas td { padding: 0.5px 4px 0.5px 0; }
-        .qr-box { width: 22mm; text-align: center; margin-left: 3mm; }
-        .qr-code { width: 20mm; height: 20mm; border: 1px solid #ccc; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.5mm; }
-        .qr-label { font-size: 6.5pt; font-family: monospace; }
+        /* Pakai border solid agar kotak hitam sudut selalu tercetak meski opsi Background Graphics dimatikan. */
+        .marker { position: absolute; width: 0; height: 0; border: 2.75mm solid #000; background: #000; }
+        .marker.tl { top: 1mm; left: 1mm; }
+        .marker.tr { top: 1mm; right: 1mm; }
+        .marker.bl { bottom: 1mm; left: 1mm; }
+        .marker.br { bottom: 1mm; right: 1mm; }
+        .header { border-bottom: 1.5px solid #000; padding-bottom: 2.5mm; margin-bottom: 2.5mm; }
+        .header h1 { font-size: 11.5pt; margin: 0 0 2.5mm; text-align: center; text-transform: uppercase; }
+        .identitas { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+        .identitas td { padding: 1.5px 6px 1.5px 0; vertical-align: bottom; }
+        .isian-garis { display: inline-block; border-bottom: 1px dotted #000; min-width: 52mm; height: 9pt; }
         .seksi-judul { font-size: 8pt; font-weight: bold; margin: 2mm 0 1mm; text-transform: uppercase; }
         .grid-jawaban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1mm 4mm; }
         .baris { display: flex; align-items: center; gap: 1.5mm; padding: 0.6mm 0; border-bottom: 0.5px dashed #ddd; }
@@ -70,19 +70,14 @@
         .esai-garis-lanjutan { margin-left: 13mm; border-bottom: 0.8px dotted #000; height: 4.5mm; }
         @media print { .tanpa-cetak { display: none !important; } }
     </style>
-    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 </head>
 <body>
     <div class="tanpa-cetak">
-        <button type="button" onclick="window.print()">Cetak LJK Standar Aksara</button>
-        Gunakan kertas A4, skala 100%, tanpa margin tambahan browser. Hitamkan bulatan/kotak dengan pensil 2B atau pulpen hitam.
+        <button type="button" onclick="window.print()">Cetak Lembar Jawaban Siswa</button>
+        Gunakan kertas A4, skala 100%, margin Narrow/Minimum. Hitamkan bulatan/kotak dengan pensil 2B atau pulpen hitam.
     </div>
 
-    @foreach ($peserta as $p)
-        @php
-            $noPeserta = $penempatan[$p->siswa_id]->nomor_peserta ?? $p->siswa->nis;
-            $payloadQr = json_encode(['u' => $ujian->id, 's' => $p->siswa_id, 'p' => $p->paket, 'n' => $noPeserta]);
-        @endphp
+    @foreach ($daftarPaket as $kodePaket)
         <div class="lembar-ljk">
             <div class="marker tl"></div>
             <div class="marker tr"></div>
@@ -90,23 +85,17 @@
             <div class="marker br"></div>
 
             <div class="header">
-                <div class="identitas">
-                    <h1>Lembar Jawaban Komputer (LJK) · {{ $ujian->nama }}</h1>
-                    <table>
-                        <tr>
-                            <td style="width: 26mm;">Mata Pelajaran</td><td>: <strong>{{ $ujian->mataPelajaran->nama }}</strong></td>
-                            <td style="width: 24mm;">No. Peserta</td><td>: <strong>{{ $noPeserta }}</strong></td>
-                        </tr>
-                        <tr>
-                            <td>Nama Siswa</td><td>: <strong>{{ $p->siswa->nama_lengkap }}</strong></td>
-                            <td>Kelas / Paket</td><td>: {{ $p->kelas->nama ?? '-' }} / Paket {{ $p->paket }}</td>
-                        </tr>
-                    </table>
-                </div>
-                <div class="qr-box">
-                    <div class="qr-code" data-qr="{{ $payloadQr }}"></div>
-                    <div class="qr-label">{{ $ujian->id }}-{{ $p->siswa_id }}-{{ $p->paket }}</div>
-                </div>
+                <h1>Lembar Jawaban Siswa · {{ $ujian->nama }}</h1>
+                <table class="identitas">
+                    <tr>
+                        <td style="width: 24mm;">Nama Siswa</td><td>: <span class="isian-garis"></span></td>
+                        <td style="width: 26mm;">Mata Pelajaran</td><td>: <strong>{{ $ujian->mataPelajaran->nama }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Kelas</td><td>: <span class="isian-garis" style="min-width: 24mm;"></span> (Tingkat {{ $tingkatLabel }})</td>
+                        <td>Paket Soal</td><td>: <strong>Paket {{ $kodePaket }}</strong></td>
+                    </tr>
+                </table>
             </div>
 
             @if ($pgDanKompleks->isNotEmpty())
@@ -190,17 +179,6 @@
     @endforeach
 
     <script>
-        document.querySelectorAll('.qr-code[data-qr]').forEach(function (el) {
-            if (typeof qrcode === 'function') {
-                var qr = qrcode(0, 'M');
-                qr.addData(el.getAttribute('data-qr'));
-                qr.make();
-                el.innerHTML = qr.createSvgTag(2, 0);
-            } else {
-                el.textContent = el.getAttribute('data-qr');
-            }
-        });
-
         function rapikanSatuHalamanLjk() {
             var batasPx = 282 * (96 / 25.4);
             document.querySelectorAll('.lembar-ljk').forEach(function (el) {

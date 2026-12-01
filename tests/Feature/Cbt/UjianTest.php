@@ -156,6 +156,9 @@ it('prints the paper, the key and the blueprint for those who may see the exam',
     Siswa::factory()->create(['kelas_id' => $kelas->id]);
 
     $this->get(route('ujian.cetak', [$this->ujian, 'ljk']))->assertOk()
+        ->assertSee('Lembar Jawaban Siswa')
+        ->assertSee('Nama Siswa')
+        ->assertDontSee('No. Peserta')
         ->assertSee('Pilihan Ganda')
         ->assertSee('Benar / Salah')
         ->assertSee('Menjodohkan')
