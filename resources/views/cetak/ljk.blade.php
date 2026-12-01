@@ -21,10 +21,23 @@
             ->values()
             ->all();
 
-    $pgDanKompleks = collect($struktur)->filter(fn (array $s): bool => in_array($s['jenis'] ?? 'pg', [JenisSoal::PilihanGanda->value, JenisSoal::PgKompleks->value], true))->values();
+    $pg = collect($struktur)->filter(fn (array $s): bool => ($s['jenis'] ?? 'pg') === JenisSoal::PilihanGanda->value)->values();
+    $pgKompleks = collect($struktur)->filter(fn (array $s): bool => ($s['jenis'] ?? '') === JenisSoal::PgKompleks->value)->values();
     $benarSalah = collect($struktur)->filter(fn (array $s): bool => ($s['jenis'] ?? '') === JenisSoal::BenarSalah->value)->values();
     $menjodohkan = collect($struktur)->filter(fn (array $s): bool => ($s['jenis'] ?? '') === JenisSoal::Menjodohkan->value)->values();
     $esai = collect($struktur)->filter(fn (array $s): bool => ($s['jenis'] ?? '') === JenisSoal::Esai->value)->values();
+
+    $kolomPg = 0;
+    $kolomPgk = 0;
+    if ($pg->isNotEmpty() && $pgKompleks->isNotEmpty()) {
+        $totalPg = $pg->count() + $pgKompleks->count();
+        $kolomPgk = max(1, min(3, (int) round(($pgKompleks->count() / $totalPg) * 4)));
+        $kolomPg = 4 - $kolomPgk;
+    } elseif ($pg->isNotEmpty()) {
+        $kolomPg = 4;
+    } elseif ($pgKompleks->isNotEmpty()) {
+        $kolomPgk = 4;
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -49,12 +62,14 @@
         .identitas td { padding: 1.5px 6px 1.5px 0; vertical-align: bottom; }
         .isian-garis { display: inline-block; border-bottom: 1px dotted #000; min-width: 52mm; height: 9pt; }
         .seksi-judul { font-size: 8pt; font-weight: bold; margin: 2mm 0 1mm; text-transform: uppercase; }
-        .grid-jawaban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1mm 4mm; }
-        .baris { display: flex; align-items: center; gap: 1.5mm; padding: 0.6mm 0; border-bottom: 0.5px dashed #ddd; }
-        .nomor { width: 6.5mm; font-weight: bold; text-align: right; font-size: 8pt; }
-        .opsi-wrap { display: flex; gap: 1.8mm; align-items: center; flex-wrap: wrap; }
-        .bulatan { width: 4.2mm; height: 4.2mm; border: 1.1px solid #000; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 6pt; font-weight: bold; }
-        .kotak-pgk { width: 4.2mm; height: 4.2mm; border: 1.1px solid #000; border-radius: 0.8mm; display: inline-flex; align-items: center; justify-content: center; font-size: 6pt; font-weight: bold; }
+        .blok-objektif { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3mm; margin-top: 1.5mm; align-items: start; }
+        .kolom-grup-inner { display: grid; gap: 2.5mm; }
+        .kolom-vertikal { display: flex; flex-direction: column; }
+        .baris { display: flex; align-items: center; gap: 1.2mm; padding: 0.65mm 0; border-bottom: 0.5px dashed #ddd; }
+        .nomor { width: 6mm; font-weight: bold; text-align: right; font-size: 7.8pt; flex-shrink: 0; }
+        .opsi-wrap { display: flex; gap: 1.4mm; align-items: center; flex-wrap: nowrap; }
+        .bulatan { width: 4mm; height: 4mm; border: 1.1px solid #000; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 5.8pt; font-weight: bold; }
+        .kotak-pgk { width: 4mm; height: 4mm; border: 1.1px solid #000; border-radius: 0.8mm; display: inline-flex; align-items: center; justify-content: center; font-size: 5.8pt; font-weight: bold; }
         .kotak-bs { width: 4.6mm; height: 4.2mm; border: 1.1px solid #000; border-radius: 0.8mm; display: inline-flex; align-items: center; justify-content: center; font-size: 6pt; font-weight: bold; }
         .sub-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5mm 3mm; }
         .kartu-sub { border: 1px solid #000; padding: 1.2mm 2mm; font-size: 7.5pt; break-inside: avoid; }
@@ -98,24 +113,55 @@
                 </table>
             </div>
 
-            @if ($pgDanKompleks->isNotEmpty())
-                <div class="seksi-judul">Pilihan Ganda &amp; PG Kompleks (○ Pilih 1 · ☐ Boleh lebih dari 1)</div>
-                <div class="grid-jawaban">
-                    @foreach ($pgDanKompleks as $item)
-                        @php
-                            $jenis = $item['jenis'] ?? 'pg';
-                            $maksOpsi = max(2, min(5, (int) ($item['jumlah_opsi'] ?? 4)));
-                            $kelasBentuk = $jenis === JenisSoal::PgKompleks->value ? 'kotak-pgk' : 'bulatan';
-                        @endphp
-                        <div class="baris">
-                            <span class="nomor">{{ $item['nomor'] }}.</span>
-                            <div class="opsi-wrap">
-                                @for ($o = 0; $o < $maksOpsi; $o++)
-                                    <span class="{{ $kelasBentuk }}">{{ $huruf[$o] }}</span>
-                                @endfor
+            @if ($pg->isNotEmpty() || $pgKompleks->isNotEmpty())
+                <div class="blok-objektif">
+                    @if ($pg->isNotEmpty())
+                        @php $perKolomPg = max(1, (int) ceil($pg->count() / $kolomPg)); @endphp
+                        <div style="grid-column: span {{ $kolomPg }};">
+                            <div class="seksi-judul" style="margin-top: 0;">Pilihan Ganda (○)</div>
+                            <div class="kolom-grup-inner" style="grid-template-columns: repeat({{ $kolomPg }}, minmax(0, 1fr));">
+                                @foreach ($pg->chunk($perKolomPg) as $potongan)
+                                    <div class="kolom-vertikal">
+                                        @foreach ($potongan as $item)
+                                            @php $maksOpsi = max(2, min(5, (int) ($item['jumlah_opsi'] ?? 4))); @endphp
+                                            <div class="baris">
+                                                <span class="nomor">{{ $item['nomor'] }}.</span>
+                                                <div class="opsi-wrap">
+                                                    @for ($o = 0; $o < $maksOpsi; $o++)
+                                                        <span class="bulatan">{{ $huruf[$o] }}</span>
+                                                    @endfor
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endforeach
                             </div>
                         </div>
-                    @endforeach
+                    @endif
+
+                    @if ($pgKompleks->isNotEmpty())
+                        @php $perKolomPgk = max(1, (int) ceil($pgKompleks->count() / $kolomPgk)); @endphp
+                        <div style="grid-column: span {{ $kolomPgk }};">
+                            <div class="seksi-judul" style="margin-top: 0;">PG Kompleks (☐)</div>
+                            <div class="kolom-grup-inner" style="grid-template-columns: repeat({{ $kolomPgk }}, minmax(0, 1fr));">
+                                @foreach ($pgKompleks->chunk($perKolomPgk) as $potongan)
+                                    <div class="kolom-vertikal">
+                                        @foreach ($potongan as $item)
+                                            @php $maksOpsi = max(2, min(5, (int) ($item['jumlah_opsi'] ?? 4))); @endphp
+                                            <div class="baris">
+                                                <span class="nomor">{{ $item['nomor'] }}.</span>
+                                                <div class="opsi-wrap">
+                                                    @for ($o = 0; $o < $maksOpsi; $o++)
+                                                        <span class="kotak-pgk">{{ $huruf[$o] }}</span>
+                                                    @endfor
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
                 </div>
             @endif
 
@@ -162,6 +208,7 @@
             @endif
 
             @if ($esai->isNotEmpty())
+                @php $barisTambahan = $esai->count() <= 5 ? 2 : 1; @endphp
                 <div class="esai-box">
                     <h3>Bagian Esai (Jawaban Siswa)</h3>
                     @foreach ($esai as $e)
@@ -170,7 +217,9 @@
                                 <span class="esai-no">No. {{ $e['nomor'] }}.</span>
                                 <span class="esai-garis"></span>
                             </div>
-                            <div class="esai-garis-lanjutan"></div>
+                            @for ($l = 0; $l < $barisTambahan; $l++)
+                                <div class="esai-garis-lanjutan"></div>
+                            @endfor
                         </div>
                     @endforeach
                 </div>
