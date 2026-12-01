@@ -63,12 +63,12 @@
         .tengah { text-align: center; }
         .pedoman { white-space: pre-line; }
         .halaman-paket { break-before: page; }
-        @media print {
-            .tanpa-cetak { display: none; }
-            .lembar { max-width: none; }
-        }
         .tanpa-cetak { position: sticky; top: 0; z-index: 20; background: #fffbe6; border-bottom: 1px solid #e5d9a8; padding: 6px 10px; font-family: sans-serif; font-size: 13px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
         .lembar { max-width: 194mm; margin: 0 auto; }
+        @media print {
+            .tanpa-cetak { display: none !important; }
+            .lembar { max-width: none; }
+        }
     </style>
 </head>
 <body>

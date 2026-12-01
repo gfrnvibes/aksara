@@ -58,7 +58,7 @@ Route::middleware('auth')->group(function () {
     Route::get('perangkat-ajar/{perangkatAjar}/cetak/{tab}/{kodeTp?}', [CetakPerangkatAjarController::class, 'cetakSatuan'])->name('perangkat-ajar.cetak-satuan');
     Route::get('perangkat-ajar/{perangkatAjar}/cetak-bundel', [CetakPerangkatAjarController::class, 'cetakBundel'])->name('perangkat-ajar.cetak-bundel');
     Route::get('cetak-ujian/{ujian}/{dokumen}/{paket?}', CetakUjianController::class)
-        ->whereIn('dokumen', ['naskah', 'kunci', 'kisi-kisi'])
+        ->whereIn('dokumen', ['naskah', 'kunci', 'kisi-kisi', 'ljk'])
         ->name('ujian.cetak');
     Route::get('cetak-kartu-ujian/{kegiatan}', [CetakDenahDanKartuController::class, 'kartu'])->name('ujian.kartu');
     Route::get('cetak-denah-ujian/{kegiatan}', [CetakDenahDanKartuController::class, 'denah'])->name('ujian.denah');
