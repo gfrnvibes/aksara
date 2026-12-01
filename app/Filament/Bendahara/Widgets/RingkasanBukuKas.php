@@ -17,8 +17,6 @@ class RingkasanBukuKas extends StatsOverviewWidget
 
     protected ?string $heading = 'Ringkasan Buku Kas';
 
-    protected ?string $description = 'Mengikuti filter dan pencarian; transaksi batal tidak dihitung. Klik kartu untuk menyaring transaksi sah.';
-
     /** @var array<string, int> */
     #[Reactive]
     public array $ringkasan = [];
@@ -36,8 +34,8 @@ class RingkasanBukuKas extends StatsOverviewWidget
 
         return [
             $this->kartu('Pemasukan', $masuk, Heroicon::OutlinedArrowDownLeft, 'success', 'Lihat pemasukan sah', 'pemasukan'),
-            $this->kartu('Pengeluaran', $keluar, Heroicon::OutlinedArrowUpRight, 'gray', 'Lihat pengeluaran sah', 'pengeluaran'),
-            $this->kartu('Selisih Masuk - Keluar', $masuk - $keluar, Heroicon::OutlinedScale, $masuk < $keluar ? 'danger' : 'primary', 'Lihat semua transaksi sah', ''),
+            $this->kartu('Pengeluaran', $keluar, Heroicon::OutlinedArrowUpRight, 'warning', 'Lihat pengeluaran sah', 'pengeluaran'),
+            $this->kartu('Selisih Masuk - Keluar', $masuk - $keluar, Heroicon::OutlinedScale, $masuk < $keluar ? 'danger' : 'info', 'Lihat semua transaksi sah', ''),
         ];
     }
 

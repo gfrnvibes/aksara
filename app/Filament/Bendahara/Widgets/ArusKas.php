@@ -16,8 +16,6 @@ class ArusKas extends ChartWidget
 
     protected ?string $heading = 'Grafik Arus Kas';
 
-    protected ?string $description = 'Pemasukan hijau dan pengeluaran abu-abu per tanggal. Arahkan kursor atau ketuk batang untuk melihat nominal.';
-
     protected ?string $maxHeight = '300px';
 
     protected int|string|array $columnSpan = 'full';

@@ -41,11 +41,6 @@ class BukuKas extends HalamanKeuangan implements HasTable
 
     protected static ?string $title = 'Buku Kas';
 
-    public function getSubheading(): ?string
-    {
-        return 'Pantau pemasukan dan pengeluaran sekolah. Klik transaksi untuk melihat rincian dan riwayatnya.';
-    }
-
     /** @return array<Component> */
     public static function fieldPembayaran(): array
     {

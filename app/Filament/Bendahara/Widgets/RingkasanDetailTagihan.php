@@ -17,8 +17,6 @@ class RingkasanDetailTagihan extends StatsOverviewWidget
 
     protected ?string $heading = 'Ringkasan Tagihan';
 
-    protected ?string $description = 'Mengikuti filter dan pencarian. Klik kartu untuk menelusuri penerima atau status tagihan.';
-
     /** @var array<string, int> */
     #[Reactive]
     public array $ringkasan = [];
@@ -34,8 +32,8 @@ class RingkasanDetailTagihan extends StatsOverviewWidget
         $rupiah = fn (string $key): string => 'Rp '.number_format($this->ringkasan[$key] ?? 0, 0, ',', '.');
 
         return [
-            $this->kartu('Siswa Ditagih', (string) ($this->ringkasan['jumlah_siswa'] ?? 0), Heroicon::OutlinedUsers, 'primary', 'Semua penerima, termasuk riwayat batal', ''),
-            $this->kartu('Total Tagihan Aktif', $rupiah('total_nominal'), Heroicon::OutlinedClipboardDocumentList, 'primary', 'Lihat semua tagihan aktif', 'berlaku'),
+            $this->kartu('Siswa Ditagih', (string) ($this->ringkasan['jumlah_siswa'] ?? 0), Heroicon::OutlinedUsers, 'info', 'Semua penerima, termasuk riwayat batal', ''),
+            $this->kartu('Total Tagihan Aktif', $rupiah('total_nominal'), Heroicon::OutlinedClipboardDocumentList, 'warning', 'Lihat semua tagihan aktif', 'berlaku'),
             $this->kartu('Total Terbayar', $rupiah('total_terbayar'), Heroicon::OutlinedCheckCircle, 'success', 'Lihat pembayaran, termasuk cicilan', 'terbayar'),
             $this->kartu('Total Sisa Tagihan', $rupiah('total_sisa'), Heroicon::OutlinedExclamationCircle, 'danger', 'Lihat tagihan yang belum lunas', 'aktif'),
         ];

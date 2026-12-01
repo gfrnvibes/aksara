@@ -32,11 +32,6 @@ class TabunganSiswa extends HalamanKeuangan implements HasTable
 
     protected static ?string $navigationLabel = 'Buku Tabungan';
 
-    public function getSubheading(): ?string
-    {
-        return 'Catat transaksi setoran dan penarikan tabungan siswa. Data ini otomatis tampil pada Portal Siswa / Orang Tua di aplikasi mobile.';
-    }
-
     protected function getHeaderActions(): array
     {
         return [

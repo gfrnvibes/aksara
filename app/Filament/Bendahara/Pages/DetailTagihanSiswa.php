@@ -40,11 +40,6 @@ class DetailTagihanSiswa extends HalamanKeuangan implements HasTable
         return 'Detail Tagihan: '.$this->nama;
     }
 
-    public function getSubheading(): ?string
-    {
-        return 'Daftar siswa yang ditagih untuk nama ini. Ringkasan mengikuti filter tahun ajaran dan status yang dipilih.';
-    }
-
     public function getBreadcrumbs(): array
     {
         return [TagihanSiswa::getUrl() => 'Tagihan Siswa', 'Detail'];

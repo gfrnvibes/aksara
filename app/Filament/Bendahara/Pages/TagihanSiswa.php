@@ -32,11 +32,6 @@ class TagihanSiswa extends HalamanKeuangan implements HasTable
 
     protected static ?string $title = 'Tagihan Siswa';
 
-    public function getSubheading(): ?string
-    {
-        return 'Satu baris per nama tagihan, mencakup semua periode dan tahun ajaran. Klik baris untuk melihat siswa penerima. Total tidak mencakup tagihan yang dibatalkan.';
-    }
-
     protected function getHeaderActions(): array
     {
         return [Action::make('buatTagihan')->label('Buat Tagihan')->visible(fn (): bool => static::bolehKelola())->schema([

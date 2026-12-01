@@ -33,11 +33,6 @@ class PenggajianGuru extends HalamanKeuangan implements HasTable
 
     protected static ?string $title = 'Penggajian Guru';
 
-    public function getSubheading(): ?string
-    {
-        return 'Ambil guru dari data GTK, susun gaji bulanan, lalu catat pembayaran sebagai pengeluaran di Buku Kas.';
-    }
-
     /** @return array<Component> */
     protected function fieldNominal(): array
     {

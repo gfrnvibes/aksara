@@ -10,6 +10,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 
@@ -22,6 +23,11 @@ class RingkasanKeuangan extends Dashboard implements HasTable
     protected static ?string $navigationLabel = 'Ringkasan & Laporan';
 
     protected string $view = 'filament.bendahara.ringkasan';
+
+    public function getHeader(): ?View
+    {
+        return view('filament.bendahara.ringkasan-header');
+    }
 
     #[Url]
     public string $mulai = '';
@@ -81,7 +87,7 @@ class RingkasanKeuangan extends Dashboard implements HasTable
                 return TransaksiKeuangan::query()->joinSub($rekap, 'rekap', 'rekap.id', '=', 'transaksi_keuangans.id')
                     ->select('transaksi_keuangans.*', 'rekap.total', 'rekap.jumlah_transaksi');
             })
-            ->heading('Rekap per Kategori')->description('Transaksi sah dalam periode terpilih. Gunakan pencarian dan pengurutan untuk menelusuri kategori.')
+            ->heading('Rekap per Kategori')
             ->defaultSort('kategori')->columns([
                 TextColumn::make('jenis')->label('Jenis')->badge()->formatStateUsing(fn (string $state): string => ucfirst($state))
                     ->icon(fn (string $state): Heroicon => $state === 'pemasukan' ? Heroicon::OutlinedArrowDownLeft : Heroicon::OutlinedArrowUpRight)
