@@ -2,6 +2,7 @@
 
 namespace App\Filament\Ujian\Resources\Ujians;
 
+use App\Enums\JenisSoal;
 use App\Enums\Semester;
 use App\Filament\Resources\Kelas\KelasResource;
 use App\Filament\Ujian\Concerns\AksesGuruAtauIzin;
@@ -26,9 +27,11 @@ use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -63,12 +66,13 @@ class UjianResource extends Resource
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Identitas Ujian')
+                Section::make('Langkah 1 · Identitas Ujian')
+                    ->description('Tentukan nama ujian, mata pelajaran, dan kelas yang akan diujikan.')
                     ->columns(3)
                     ->schema([
                         TextInput::make('nama')
                             ->label('Nama Ujian')
-                            ->datalist(['Penilaian Tengah Semester', 'Penilaian Akhir Semester', 'Penilaian Akhir Tahun', 'Asesmen Madrasah', 'Ulangan Harian'])
+                            ->datalist(['Penilaian Tengah Semester', 'Penilaian Akhir Semester', 'Penilaian Akhir Tahun', 'Asesmen Sumatif Akhir Semester', 'Ulangan Harian'])
                             ->required()
                             ->maxLength(255)
                             ->columnSpan(2),
@@ -92,6 +96,11 @@ class UjianResource extends Resource
                             ->options(Semester::class)
                             ->default(fn (): Semester => Semester::berdasarkanTanggal(now()))
                             ->required(),
+                    ]),
+                Section::make('Langkah 2 · Pengaturan, Jadwal & Petunjuk')
+                    ->description('Atur tanggal, waktu pengerjaan, jumlah paket acak, dan petunjuk umum.')
+                    ->columns(3)
+                    ->schema([
                         DatePicker::make('tanggal')
                             ->label('Tanggal Ujian'),
                         TextInput::make('durasi_menit')
@@ -136,11 +145,86 @@ class UjianResource extends Resource
                         Textarea::make('petunjuk')
                             ->label('Petunjuk Umum')
                             ->default(static::PETUNJUK)
-                            ->rows(5)
+                            ->rows(4)
                             ->columnSpanFull(),
                     ]),
-                Section::make('Soal')
-                    ->description('Hanya soal berstatus siap dari mapel dan kelas di atas yang bisa dipilih. Soal juga bisa dimasukkan dari Bank Soal: centang soalnya, lalu pilih "Masukkan ke Ujian". Di naskah, soal dikelompokkan per jenis.')
+                Section::make('Langkah 3 · Pilih Soal (Manual atau Ambil Otomatis)')
+                    ->key('bagian-soal')
+                    ->description('Klik "Ambil Soal Otomatis" untuk langsung menarik soal siap pakai dari Bank Soal sesuai jumlah per jenis, atau pilih manual di bawah ini.')
+                    ->headerActions([
+                        Action::make('ambilOtomatis')
+                            ->label('Ambil Soal Otomatis')
+                            ->icon(Heroicon::OutlinedSparkles)
+                            ->color('primary')
+                            ->modalHeading('Ambil Soal Otomatis dari Bank Soal')
+                            ->modalDescription('Tentukan jumlah soal yang ingin diambil secara otomatis dari soal berstatus Siap pada Mapel & Kelas yang dipilih.')
+                            ->modalWidth('md')
+                            ->schema([
+                                TextInput::make('jumlah_pg')->label('Pilihan Ganda (PG)')->numeric()->integer()->minValue(0)->default(20)->required(),
+                                TextInput::make('jumlah_pg_kompleks')->label('PG Kompleks')->numeric()->integer()->minValue(0)->default(5)->required(),
+                                TextInput::make('jumlah_benar_salah')->label('Benar / Salah')->numeric()->integer()->minValue(0)->default(5)->required(),
+                                TextInput::make('jumlah_menjodohkan')->label('Menjodohkan')->numeric()->integer()->minValue(0)->default(3)->required(),
+                                TextInput::make('jumlah_esai')->label('Esai / Uraian')->numeric()->integer()->minValue(0)->default(5)->required(),
+                            ])
+                            ->action(function (array $data, Get $get, Set $set): void {
+                                $mapelId = $get('mata_pelajaran_id');
+                                $tingkat = $get('tingkat');
+
+                                if (blank($mapelId) || blank($tingkat)) {
+                                    Notification::make()->warning()->title('Pilih Mata Pelajaran dan Kelas terlebih dahulu pada Langkah 1.')->send();
+
+                                    return;
+                                }
+
+                                $kebutuhan = [
+                                    JenisSoal::PilihanGanda->value => (int) ($data['jumlah_pg'] ?? 0),
+                                    JenisSoal::PgKompleks->value => (int) ($data['jumlah_pg_kompleks'] ?? 0),
+                                    JenisSoal::BenarSalah->value => (int) ($data['jumlah_benar_salah'] ?? 0),
+                                    JenisSoal::Menjodohkan->value => (int) ($data['jumlah_menjodohkan'] ?? 0),
+                                    JenisSoal::Esai->value => (int) ($data['jumlah_esai'] ?? 0),
+                                ];
+
+                                $butirRaw = $get('butir');
+                                $butirBaru = is_array($butirRaw) ? array_values($butirRaw) : [];
+                                $sudahAda = [];
+                                foreach ($butirBaru as $baris) {
+                                    if (is_array($baris) && filled($baris['soal_id'] ?? null)) {
+                                        $sudahAda[] = (int) $baris['soal_id'];
+                                    }
+                                }
+                                $ditambahkan = 0;
+
+                                foreach ($kebutuhan as $jenis => $jumlah) {
+                                    if ($jumlah <= 0) {
+                                        continue;
+                                    }
+
+                                    $soals = Soal::query()
+                                        ->where('mata_pelajaran_id', $mapelId)
+                                        ->where('tingkat', $tingkat)
+                                        ->where('is_siap', true)
+                                        ->where('jenis', $jenis)
+                                        ->when($sudahAda !== [], fn ($q) => $q->whereNotIn('id', $sudahAda))
+                                        ->inRandomOrder()
+                                        ->limit($jumlah)
+                                        ->pluck('id');
+
+                                    foreach ($soals as $soalId) {
+                                        $sudahAda[] = (int) $soalId;
+                                        $butirBaru[] = ['soal_id' => (int) $soalId, 'bobot' => 1];
+                                        $ditambahkan++;
+                                    }
+                                }
+
+                                $set('butir', $butirBaru);
+
+                                Notification::make()
+                                    ->success()
+                                    ->title("{$ditambahkan} soal berhasil ditambahkan otomatis")
+                                    ->body($ditambahkan === 0 ? 'Pastikan Bank Soal untuk Mapel & Kelas ini sudah memiliki soal berstatus Siap.' : null)
+                                    ->send();
+                            }),
+                    ])
                     ->schema([
                         Repeater::make('butir')
                             ->hiddenLabel()
@@ -198,14 +282,32 @@ class UjianResource extends Resource
     {
         return $table
             ->defaultSort('id', 'desc')
-            ->modifyQueryUsing(fn ($query) => $query->with(['mataPelajaran', 'tahunAjaran'])->withCount('butir'))
+            ->defaultGroup('nama')
+            ->groups(['nama', 'tingkat'])
+            ->modifyQueryUsing(fn ($query) => $query
+                ->with(['mataPelajaran', 'tahunAjaran'])
+                ->withCount([
+                    'butir',
+                    'peserta as sudah_dinilai_count' => fn ($q) => $q->whereNotNull('nilai'),
+                ]))
             ->columns([
-                TextColumn::make('nama')
-                    ->description(fn (Ujian $record): string => "{$record->tahunAjaran->nama} · {$record->semester->getLabel()}")
-                    ->searchable(),
                 TextColumn::make('mataPelajaran.nama')
-                    ->label('Mapel')
-                    ->description(fn (Ujian $record): string => 'Kelas '.(KelasResource::getTingkatOptions()[$record->tingkat] ?? $record->tingkat)),
+                    ->label('Mata Pelajaran & Kelas')
+                    ->description(fn (Ujian $record): string => 'Kelas '.(KelasResource::getTingkatOptions()[$record->tingkat] ?? $record->tingkat)." · {$record->nama}")
+                    ->searchable(),
+                TextColumn::make('status_kesiapan')
+                    ->label('Status')
+                    ->badge()
+                    ->state(fn (Ujian $record): string => match (true) {
+                        ! $record->isMgmp() && (int) ($record->butir_count ?? 0) === 0 => 'Belum ada soal',
+                        (int) ($record->sudah_dinilai_count ?? 0) > 0 => 'Sudah Dinilai',
+                        default => 'Siap Cetak',
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'Belum ada soal' => 'danger',
+                        'Sudah Dinilai' => 'info',
+                        default => 'success',
+                    }),
                 TextColumn::make('tanggal')
                     ->date('d-m-Y')
                     ->placeholder('-'),
@@ -217,33 +319,36 @@ class UjianResource extends Resource
             ->recordActions([
                 ActionGroup::make([
                     ...array_map(fn (string $paket): Action => Action::make("naskah{$paket}")
-                        ->label("Naskah Paket {$paket}")
+                        ->label("Naskah Paket {$paket} (untuk siswa)")
                         ->icon(Heroicon::OutlinedDocumentText)
                         ->visible(fn (Ujian $record): bool => in_array($paket, $record->daftarPaket(), true))
                         ->url(fn (Ujian $record): string => route('ujian.cetak', ['ujian' => $record, 'dokumen' => 'naskah', 'paket' => $paket]), shouldOpenInNewTab: true),
                         range('A', chr(64 + Ujian::PAKET_MAKS))),
+                    Action::make('ljk')
+                        ->label('Lembar Jawaban Siswa (LJS)')
+                        ->icon(Heroicon::OutlinedQrCode)
+                        ->url(fn (Ujian $record): string => route('ujian.cetak', ['ujian' => $record, 'dokumen' => 'ljk']), shouldOpenInNewTab: true),
                     Action::make('kunci')
-                        ->label('Kunci Jawaban')
+                        ->label('Kunci Jawaban (pegangan guru)')
                         ->icon(Heroicon::OutlinedKey)
                         ->url(fn (Ujian $record): string => route('ujian.cetak', ['ujian' => $record, 'dokumen' => 'kunci']), shouldOpenInNewTab: true),
                     Action::make('kisiKisi')
-                        ->label('Kisi-kisi')
+                        ->label('Kisi-kisi (administrasi)')
                         ->icon(Heroicon::OutlinedTableCells)
                         ->visible(fn (Ujian $record): bool => ! $record->isMgmp())
                         ->url(fn (Ujian $record): string => route('ujian.cetak', ['ujian' => $record, 'dokumen' => 'kisi-kisi']), shouldOpenInNewTab: true),
-                    Action::make('ljk')
-                        ->label('LJK Standar Aksara')
-                        ->icon(Heroicon::OutlinedQrCode)
-                        ->url(fn (Ujian $record): string => route('ujian.cetak', ['ujian' => $record, 'dokumen' => 'ljk']), shouldOpenInNewTab: true),
                 ])->label('Cetak')->icon(Heroicon::OutlinedPrinter)->button()->color('gray'),
                 Action::make('nilai')
                     ->label('Nilai')
                     ->icon(Heroicon::OutlinedClipboardDocumentList)
-                    ->color('gray')
+                    ->color('primary')
+                    ->button()
                     ->url(fn (Ujian $record): string => static::getUrl('nilai', ['record' => $record])),
-                ViewAction::make()->hidden(fn (Ujian $record): bool => static::canEdit($record)),
-                EditAction::make(),
-                DeleteAction::make(),
+                ActionGroup::make([
+                    ViewAction::make()->hidden(fn (Ujian $record): bool => static::canEdit($record)),
+                    EditAction::make(),
+                    DeleteAction::make(),
+                ])->icon(Heroicon::OutlinedEllipsisVertical)->color('gray'),
             ]);
     }
 

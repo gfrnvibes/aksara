@@ -3,8 +3,10 @@
 use App\Enums\JenisSoal;
 use App\Filament\Ujian\Resources\Soals\Pages\ListSoals;
 use App\Filament\Ujian\Resources\Ujians\Pages\CreateUjian;
+use App\Filament\Ujian\Resources\Ujians\Pages\ListUjians;
 use App\Filament\Ujian\Resources\Ujians\Pages\NilaiUjian;
 use App\Filament\Ujian\Resources\Ujians\UjianResource;
+use App\Filament\Ujian\Widgets\AlurKerjaUjian;
 use App\Models\Gtk;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
@@ -258,4 +260,44 @@ it('shows the scores to the subject\'s other teachers but keeps answer entry to 
     actingAs(Gtk::factory()->denganAkun()->create()->user)
         ->get(UjianResource::getUrl('nilai', ['record' => $this->ujian]))
         ->assertNotFound();
+});
+
+it('shows 3-step workflow on ujian dashboard, grade tabs with readiness badge on list, and auto-picks ready questions', function () {
+    actingAs($this->guru);
+
+    Livewire::test(AlurKerjaUjian::class)
+        ->assertSuccessful()
+        ->assertSee('Panduan Alur Kerja Ujian (3 Langkah)')
+        ->assertSee('Langkah 1')
+        ->assertSee('Langkah 2')
+        ->assertSee('Langkah 3');
+
+    Livewire::test(ListUjians::class)
+        ->assertSuccessful()
+        ->assertSee('Kelas VII')
+        ->assertSee('Belum ada soal');
+
+    $pg = Soal::factory()->for($this->mapel)->create(['tingkat' => 7, 'jenis' => JenisSoal::PilihanGanda, 'is_siap' => true]);
+    $esai = Soal::factory()->for($this->mapel)->create(['tingkat' => 7, 'jenis' => JenisSoal::Esai, 'is_siap' => true]);
+
+    Livewire::test(CreateUjian::class)
+        ->fillForm([
+            'nama' => 'ASAS IPA',
+            'tahun_ajaran_id' => $this->tahunAjaran->id,
+            'mata_pelajaran_id' => $this->mapel->id,
+            'tingkat' => 7,
+        ])
+        ->callAction(TestAction::make('ambilOtomatis')->schemaComponent('bagian-soal', 'form'), [
+            'jumlah_pg' => 1,
+            'jumlah_pg_kompleks' => 0,
+            'jumlah_benar_salah' => 0,
+            'jumlah_menjodohkan' => 0,
+            'jumlah_esai' => 1,
+        ])
+        ->assertHasNoActionErrors()
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $ujianBaru = Ujian::query()->where('nama', 'ASAS IPA')->firstOrFail();
+    expect($ujianBaru->butir()->pluck('soal_id')->all())->toEqualCanonicalizing([$pg->id, $esai->id]);
 });
