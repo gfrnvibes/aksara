@@ -146,7 +146,7 @@ class Soal extends Model implements ProvidesActivityTitle
      */
     public function ujians(): BelongsToMany
     {
-        return $this->belongsToMany(Ujian::class, 'butir_ujians')->distinct();
+        return $this->belongsToMany(Ujian::class, 'butir_ujians');
     }
 
     public function keteranganPemakaian(): ?string
