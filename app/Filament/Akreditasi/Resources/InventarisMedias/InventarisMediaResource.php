@@ -32,13 +32,23 @@ class InventarisMediaResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Data Pendukung EDM';
 
-    protected static ?string $navigationLabel = 'Inventaris Media & Buku (D2-D5)';
+    protected static ?string $navigationLabel = 'Inventaris Media & Buku';
 
     protected static ?string $modelLabel = 'Inventaris Media & Buku';
 
     protected static ?string $pluralModelLabel = 'Inventaris Media & Buku Belajar';
 
     protected static ?int $navigationSort = 5;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return 'D2-D5';
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'gray';
+    }
 
     public static function form(Schema $schema): Schema
     {

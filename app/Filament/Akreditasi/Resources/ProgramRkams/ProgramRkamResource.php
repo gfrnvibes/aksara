@@ -33,13 +33,23 @@ class ProgramRkamResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Data Pendukung EDM';
 
-    protected static ?string $navigationLabel = 'Program Mutu & e-RKAM (B3, E1)';
+    protected static ?string $navigationLabel = 'Program Mutu & e-RKAM';
 
     protected static ?string $modelLabel = 'Program Mutu & e-RKAM';
 
     protected static ?string $pluralModelLabel = 'Program Mutu & e-RKAM';
 
     protected static ?int $navigationSort = 4;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return 'B3, E1';
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'gray';
+    }
 
     public static function form(Schema $schema): Schema
     {

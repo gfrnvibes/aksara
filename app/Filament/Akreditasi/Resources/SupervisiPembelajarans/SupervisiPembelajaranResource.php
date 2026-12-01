@@ -35,13 +35,23 @@ class SupervisiPembelajaranResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Data Pendukung EDM';
 
-    protected static ?string $navigationLabel = 'Supervisi Guru (A3, C4)';
+    protected static ?string $navigationLabel = 'Supervisi Guru';
 
     protected static ?string $modelLabel = 'Supervisi Pembelajaran';
 
     protected static ?string $pluralModelLabel = 'Supervisi Pembelajaran';
 
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return 'A3, C4';
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'gray';
+    }
 
     public static function form(Schema $schema): Schema
     {

@@ -34,13 +34,23 @@ class PelatihanGtkResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Data Pendukung EDM';
 
-    protected static ?string $navigationLabel = 'Diklat & KKG GTK (B1-B4, E2)';
+    protected static ?string $navigationLabel = 'Diklat & KKG GTK';
 
     protected static ?string $modelLabel = 'Pelatihan GTK';
 
     protected static ?string $pluralModelLabel = 'Pengembangan Kompetensi GTK';
 
     protected static ?int $navigationSort = 3;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return 'B1-B4, E2';
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'gray';
+    }
 
     public static function form(Schema $schema): Schema
     {

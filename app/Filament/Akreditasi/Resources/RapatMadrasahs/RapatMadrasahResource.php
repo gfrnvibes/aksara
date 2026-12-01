@@ -34,13 +34,23 @@ class RapatMadrasahResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Data Pendukung EDM';
 
-    protected static ?string $navigationLabel = 'Rapat & Notulensi (A7, E1)';
+    protected static ?string $navigationLabel = 'Rapat & Notulensi';
 
     protected static ?string $modelLabel = 'Rapat Madrasah';
 
     protected static ?string $pluralModelLabel = 'Rapat & Notulensi Madrasah';
 
     protected static ?int $navigationSort = 2;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return 'A7, E1';
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'gray';
+    }
 
     public static function form(Schema $schema): Schema
     {

@@ -217,9 +217,9 @@ class GaleriKegiatanResource extends Resource
                     ->date('d M Y')
                     ->sortable(),
 
-                TextColumn::make('berkas')
+                TextColumn::make('ringkasan_media')
                     ->label('Media')
-                    ->formatStateUsing(function (GaleriKegiatan $record): string {
+                    ->state(function (GaleriKegiatan $record): string {
                         $files = $record->berkas ?? [];
                         $total = count($files);
                         $video = count(array_filter($files, fn (string $p): bool => GaleriKegiatan::adalahVideo($p)));
