@@ -30,40 +30,44 @@
     <meta charset="utf-8">
     <title>LJK Standar Aksara · {{ $ujian->nama }}</title>
     <style>
-        @page { size: A4 portrait; margin: 8mm; }
-        body { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #000; margin: 0; }
+        @page { size: A4 portrait; margin: 6mm; }
+        body { font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; color: #000; margin: 0; }
         .tanpa-cetak { position: sticky; top: 0; background: #fffbe6; border-bottom: 1px solid #e5d9a8; padding: 8px 12px; font-size: 12px; z-index: 10; }
-        .lembar-ljk { position: relative; width: 192mm; min-height: 274mm; margin: 0 auto; padding: 7mm; box-sizing: border-box; page-break-after: always; }
+        .lembar-ljk { position: relative; width: 196mm; min-height: 280mm; margin: 0 auto; padding: 5mm 6mm; box-sizing: border-box; page-break-after: always; }
         .lembar-ljk:last-child { page-break-after: auto; }
-        .marker { position: absolute; width: 6mm; height: 6mm; background: #000; }
-        .marker.tl { top: 2mm; left: 2mm; }
-        .marker.tr { top: 2mm; right: 2mm; }
-        .marker.bl { bottom: 2mm; left: 2mm; }
-        .marker.br { bottom: 2mm; right: 2mm; }
-        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1.5px solid #000; padding-bottom: 3mm; margin-bottom: 3mm; }
+        .marker { position: absolute; width: 5.5mm; height: 5.5mm; background: #000; }
+        .marker.tl { top: 1.5mm; left: 1.5mm; }
+        .marker.tr { top: 1.5mm; right: 1.5mm; }
+        .marker.bl { bottom: 1.5mm; left: 1.5mm; }
+        .marker.br { bottom: 1.5mm; right: 1.5mm; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1.5px solid #000; padding-bottom: 2mm; margin-bottom: 2mm; }
         .identitas { flex: 1; }
-        .identitas h1 { font-size: 11.5pt; margin: 0 0 2mm; text-transform: uppercase; }
-        .identitas table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
-        .identitas td { padding: 1px 4px 1px 0; }
-        .qr-box { width: 24mm; text-align: center; margin-left: 4mm; }
-        .qr-code { width: 22mm; height: 22mm; border: 1px solid #ccc; display: flex; align-items: center; justify-content: center; margin: 0 auto 1mm; }
-        .qr-label { font-size: 7pt; font-family: monospace; }
-        .seksi-judul { font-size: 8.5pt; font-weight: bold; margin: 3mm 0 1.5mm; text-transform: uppercase; }
-        .grid-jawaban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2mm 5mm; }
-        .baris { display: flex; align-items: center; gap: 2mm; padding: 1mm 0; border-bottom: 0.5px dashed #ddd; }
-        .nomor { width: 7mm; font-weight: bold; text-align: right; font-size: 8.5pt; }
-        .opsi-wrap { display: flex; gap: 2mm; align-items: center; flex-wrap: wrap; }
-        .bulatan { width: 4.5mm; height: 4.5mm; border: 1.2px solid #000; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 6.5pt; font-weight: bold; }
-        .kotak-pgk { width: 4.5mm; height: 4.5mm; border: 1.2px solid #000; border-radius: 0.8mm; display: inline-flex; align-items: center; justify-content: center; font-size: 6.5pt; font-weight: bold; }
-        .kotak-bs { width: 5mm; height: 4.5mm; border: 1.2px solid #000; border-radius: 1mm; display: inline-flex; align-items: center; justify-content: center; font-size: 6.5pt; font-weight: bold; }
-        .sub-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2.5mm 5mm; }
-        .kartu-sub { border: 1px solid #000; padding: 2mm 3mm; font-size: 8pt; }
-        .kartu-sub-judul { font-weight: bold; margin-bottom: 1.5mm; }
-        .sub-baris { display: flex; align-items: center; gap: 2mm; padding: 0.8mm 0; }
-        .esai-box { margin-top: 4mm; border: 1px solid #000; padding: 2.5mm 3mm; }
-        .esai-box h3 { margin: 0 0 2mm; font-size: 8.5pt; text-transform: uppercase; }
-        .esai-grid { display: flex; flex-wrap: wrap; gap: 3mm; }
-        .esai-item { border: 1px solid #000; padding: 1.5mm 3mm; min-width: 24mm; font-size: 8pt; }
+        .identitas h1 { font-size: 11pt; margin: 0 0 1.5mm; text-transform: uppercase; }
+        .identitas table { width: 100%; border-collapse: collapse; font-size: 8pt; }
+        .identitas td { padding: 0.5px 4px 0.5px 0; }
+        .qr-box { width: 22mm; text-align: center; margin-left: 3mm; }
+        .qr-code { width: 20mm; height: 20mm; border: 1px solid #ccc; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.5mm; }
+        .qr-label { font-size: 6.5pt; font-family: monospace; }
+        .seksi-judul { font-size: 8pt; font-weight: bold; margin: 2mm 0 1mm; text-transform: uppercase; }
+        .grid-jawaban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1mm 4mm; }
+        .baris { display: flex; align-items: center; gap: 1.5mm; padding: 0.6mm 0; border-bottom: 0.5px dashed #ddd; }
+        .nomor { width: 6.5mm; font-weight: bold; text-align: right; font-size: 8pt; }
+        .opsi-wrap { display: flex; gap: 1.8mm; align-items: center; flex-wrap: wrap; }
+        .bulatan { width: 4.2mm; height: 4.2mm; border: 1.1px solid #000; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 6pt; font-weight: bold; }
+        .kotak-pgk { width: 4.2mm; height: 4.2mm; border: 1.1px solid #000; border-radius: 0.8mm; display: inline-flex; align-items: center; justify-content: center; font-size: 6pt; font-weight: bold; }
+        .kotak-bs { width: 4.6mm; height: 4.2mm; border: 1.1px solid #000; border-radius: 0.8mm; display: inline-flex; align-items: center; justify-content: center; font-size: 6pt; font-weight: bold; }
+        .sub-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5mm 3mm; }
+        .kartu-sub { border: 1px solid #000; padding: 1.2mm 2mm; font-size: 7.5pt; break-inside: avoid; }
+        .kartu-sub-judul { font-weight: bold; margin-bottom: 0.8mm; }
+        .sub-baris { display: flex; align-items: center; gap: 1.5mm; padding: 0.5mm 0; }
+        .esai-box { margin-top: 2.5mm; border: 1px solid #000; padding: 2mm 2.5mm; break-inside: avoid; }
+        .esai-box h3 { margin: 0 0 1.5mm; font-size: 8pt; text-transform: uppercase; }
+        .esai-item { margin-bottom: 1.5mm; font-size: 8pt; }
+        .esai-item:last-child { margin-bottom: 0; }
+        .esai-baris { display: flex; align-items: flex-end; gap: 2mm; }
+        .esai-no { font-weight: bold; min-width: 11mm; }
+        .esai-garis { flex: 1; border-bottom: 0.8px dotted #000; height: 4.5mm; }
+        .esai-garis-lanjutan { margin-left: 13mm; border-bottom: 0.8px dotted #000; height: 4.5mm; }
         @media print { .tanpa-cetak { display: none !important; } }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -170,12 +174,16 @@
 
             @if ($esai->isNotEmpty())
                 <div class="esai-box">
-                    <h3>Bagian Esai (Diisi / Diskor Guru)</h3>
-                    <div class="esai-grid">
-                        @foreach ($esai as $e)
-                            <div class="esai-item">No. {{ $e['nomor'] }} &nbsp; Skor: _____ / {{ $e['bobot'] ?? 5 }}</div>
-                        @endforeach
-                    </div>
+                    <h3>Bagian Esai (Jawaban Siswa)</h3>
+                    @foreach ($esai as $e)
+                        <div class="esai-item">
+                            <div class="esai-baris">
+                                <span class="esai-no">No. {{ $e['nomor'] }}.</span>
+                                <span class="esai-garis"></span>
+                            </div>
+                            <div class="esai-garis-lanjutan"></div>
+                        </div>
+                    @endforeach
                 </div>
             @endif
         </div>
@@ -192,6 +200,20 @@
                 el.textContent = el.getAttribute('data-qr');
             }
         });
+
+        function rapikanSatuHalamanLjk() {
+            var batasPx = 282 * (96 / 25.4);
+            document.querySelectorAll('.lembar-ljk').forEach(function (el) {
+                el.style.zoom = '1';
+                if (el.scrollHeight > batasPx) {
+                    var skala = Math.max(0.72, Math.floor((batasPx / el.scrollHeight) * 100) / 100);
+                    el.style.zoom = String(skala);
+                }
+            });
+        }
+
+        window.addEventListener('load', rapikanSatuHalamanLjk);
+        window.addEventListener('beforeprint', rapikanSatuHalamanLjk);
     </script>
 </body>
 </html>
