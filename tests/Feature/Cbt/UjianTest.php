@@ -151,7 +151,16 @@ it('prints the paper, the key and the blueprint for those who may see the exam',
         ->assertSee('Ibu kota Bali');
     $this->get(route('ujian.cetak', [$this->ujian, 'kunci']))->assertOk()->assertSee('Paket A')->assertSee('Paket B')->assertSee('Skor maksimal');
     $this->get(route('ujian.cetak', [$this->ujian, 'kisi-kisi']))->assertOk()->assertSee('Kisi-kisi Soal');
-    $this->get(route('ujian.cetak', [$this->ujian, 'ljk']))->assertOk();
+
+    $kelas = Kelas::factory()->create(['tingkat' => $this->ujian->tingkat]);
+    Siswa::factory()->create(['kelas_id' => $kelas->id]);
+
+    $this->get(route('ujian.cetak', [$this->ujian, 'ljk']))->assertOk()
+        ->assertSee('Pilihan Ganda')
+        ->assertSee('Benar / Salah')
+        ->assertSee('Menjodohkan')
+        ->assertSee('Bagian Esai')
+        ->assertSee('No. 5');
     $this->get(route('ujian.cetak', [$this->ujian, 'naskah', 'C']))->assertNotFound();
 
     $guruLain = Gtk::factory()->denganAkun()->create()->user;
