@@ -83,19 +83,19 @@
     <div class="lembar" id="lembar-ujian">
         <h1>{{ $judul }} — {{ $ujian->nama }} (TA {{ $ujian->tahunAjaran->nama }} · Semester {{ $semester }})</h1>
 
-        <table class="identitas">
-            <tr>
-                <td style="width: 24mm">Nama Siswa</td><td style="width: 68mm">: <span class="isian-garis"></span></td>
-                <td style="width: 24mm">Mata Pelajaran</td><td>: {{ $ujian->mataPelajaran->nama }}</td>
-                @if ($dokumen === 'naskah')
+        @if ($dokumen === 'naskah')
+            <table class="identitas">
+                <tr>
+                    <td style="width: 24mm">Nama Siswa</td><td style="width: 68mm">: <span class="isian-garis"></span></td>
+                    <td style="width: 24mm">Mata Pelajaran</td><td>: {{ $ujian->mataPelajaran->nama }}</td>
                     <td rowspan="2" class="paket">{{ $paket }}</td>
-                @endif
-            </tr>
-            <tr>
-                <td>Kelas</td><td>: <span class="isian-garis" style="min-width: 24mm"></span> (Tingkat {{ $kelas }})</td>
-                <td>Hari / Waktu</td><td>: {{ $ujian->tanggal?->translatedFormat('d M Y') ?? '............' }} · {{ $ujian->durasi_menit }} menit</td>
-            </tr>
-        </table>
+                </tr>
+                <tr>
+                    <td>Kelas</td><td>: <span class="isian-garis" style="min-width: 24mm"></span> (Tingkat {{ $kelas }})</td>
+                    <td>Hari / Waktu</td><td>: {{ $ujian->tanggal?->translatedFormat('d M Y') ?? '............' }} · {{ $ujian->durasi_menit }} menit</td>
+                </tr>
+            </table>
+        @endif
 
         @if ($dokumen === 'naskah')
             @if (filled($ujian->petunjuk))
@@ -185,24 +185,22 @@
                 <div @class(['halaman-paket' => ! $loop->first])>
                     <h2>Paket {{ $kodePaket }}</h2>
                     <table class="daftar">
-                        <tr><th style="width: 10mm">No</th><th style="width: 32mm">Jenis</th><th>Kunci</th><th style="width: 14mm">Bobot</th></tr>
+                        <tr><th style="width: 10mm">No</th><th style="width: 32mm">Jenis</th><th>Kunci</th></tr>
                         @foreach ($bagianPaket as $bagian)
                             @foreach ($bagian['butir'] as $butir)
                                 <tr>
                                     <td class="tengah">{{ $butir['nomor'] }}</td>
                                     <td>{{ $bagian['jenis']->getLabel() }}</td>
                                     <td @class(['pedoman' => $bagian['jenis'] === JenisSoal::Esai])>{!! $teks($butir['kunci']) !!}</td>
-                                    <td class="tengah">{{ $butir['bobot'] }}</td>
                                 </tr>
                             @endforeach
                         @endforeach
-                        <tr><th colspan="3" style="text-align: right">Skor maksimal</th><th>{{ collect($bagianPaket)->flatMap(fn ($b) => $b['butir'])->sum('bobot') }}</th></tr>
                     </table>
                 </div>
             @endforeach
         @else
             <table class="daftar">
-                <tr><th style="width: 10mm">No</th><th>Materi</th><th>Indikator Soal</th><th style="width: 22mm">Level</th><th style="width: 30mm">Bentuk Soal</th><th style="width: 14mm">Bobot</th></tr>
+                <tr><th style="width: 10mm">No</th><th>Materi</th><th>Indikator Soal</th><th style="width: 36mm">Level</th><th style="width: 30mm">Bentuk Soal</th></tr>
                 @foreach ($naskah[$paket] as $bagian)
                     @foreach ($bagian['butir'] as $butir)
                         @php $soal = $butir['soal']; @endphp
@@ -210,9 +208,8 @@
                             <td class="tengah">{{ $butir['nomor'] }}</td>
                             <td>{{ $soal->materi }}</td>
                             <td>{{ $soal->indikator ?? '-' }}</td>
-                            <td class="tengah">{{ $soal->level_kognitif ? $soal->level_kognitif->value.' / '.$soal->level_kognitif->level() : '-' }}</td>
+                            <td class="tengah">{{ $soal->level_kognitif ? $soal->level_kognitif->getLabel() : '-' }}</td>
                             <td>{{ $bagian['jenis']->getLabel() }}</td>
-                            <td class="tengah">{{ $butir['bobot'] }}</td>
                         </tr>
                     @endforeach
                 @endforeach

@@ -149,8 +149,15 @@ it('prints the paper, the key and the blueprint for those who may see the exam',
         ->assertSee('size: A4 portrait')
         ->assertSee('Jelaskan fotosintesis.')
         ->assertSee('Ibu kota Bali');
-    $this->get(route('ujian.cetak', [$this->ujian, 'kunci']))->assertOk()->assertSee('Paket A')->assertSee('Paket B')->assertSee('Skor maksimal');
-    $this->get(route('ujian.cetak', [$this->ujian, 'kisi-kisi']))->assertOk()->assertSee('Kisi-kisi Soal');
+    $this->get(route('ujian.cetak', [$this->ujian, 'kunci']))->assertOk()
+        ->assertSee('Paket A')
+        ->assertSee('Paket B')
+        ->assertDontSee('Nama Siswa')
+        ->assertDontSee('Bobot');
+    $this->get(route('ujian.cetak', [$this->ujian, 'kisi-kisi']))->assertOk()
+        ->assertSee('Kisi-kisi Soal')
+        ->assertDontSee('Nama Siswa')
+        ->assertDontSee('Bobot');
 
     $kelas = Kelas::factory()->create(['tingkat' => $this->ujian->tingkat]);
     Siswa::factory()->create(['kelas_id' => $kelas->id]);
