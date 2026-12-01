@@ -143,7 +143,12 @@ it('prints the paper, the key and the blueprint for those who may see the exam',
     actingAs($this->guru);
 
     $this->get(route('ujian.cetak', [$this->ujian, 'naskah', 'B']))->assertOk()
-        ->assertSee('Naskah Soal')->assertSee('Jelaskan fotosintesis.')->assertSee('Ibu kota Bali');
+        ->assertSee('Naskah Soal')
+        ->assertSee('Nama Siswa')
+        ->assertSee('Tarik Garis')
+        ->assertSee('size: A4 portrait')
+        ->assertSee('Jelaskan fotosintesis.')
+        ->assertSee('Ibu kota Bali');
     $this->get(route('ujian.cetak', [$this->ujian, 'kunci']))->assertOk()->assertSee('Paket A')->assertSee('Paket B')->assertSee('Skor maksimal');
     $this->get(route('ujian.cetak', [$this->ujian, 'kisi-kisi']))->assertOk()->assertSee('Kisi-kisi Soal');
     $this->get(route('ujian.cetak', [$this->ujian, 'naskah', 'C']))->assertNotFound();

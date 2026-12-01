@@ -36,7 +36,7 @@ class PenyusunSoalAi
         - pg: tepat 4 opsi, tepat satu "benar": true, pengecoh masuk akal. Jangan beri huruf A/B/C/D di teks.
         - pg_kompleks: 4 atau 5 opsi, 2 atau 3 di antaranya "benar": true. Tulis di pertanyaan bahwa jawaban benar lebih dari satu.
         - benar_salah: 3 sampai 5 pernyataan, masing-masing "benar": true atau false.
-        - menjodohkan: 4 sampai 6 baris, "teks" pernyataan kiri dan "pasangan" jawaban kanan yang tepat.
+        - menjodohkan: tepat 3 baris, "teks" pernyataan kiri dan "pasangan" jawaban kanan yang tepat.
         - esai: "opsi" kosong; "pembahasan" berisi kunci jawaban dan pedoman penskoran (poin per langkah/kata kunci).
         TEKS;
 
