@@ -38,28 +38,44 @@ class StatistikBukuInduk extends StatsOverviewWidget
             ->pluck('jumlah', 'jenis_kelamin');
 
         $jumlahAktif = (int) $perJenisKelamin->sum();
+        $jumlahLaki = (int) ($perJenisKelamin[JenisKelamin::LakiLaki->value] ?? 0);
+        $jumlahPerempuan = (int) ($perJenisKelamin[JenisKelamin::Perempuan->value] ?? 0);
 
         $raporSemesterIni = $tahunAjaranAktif
             ? Rapor::query()->milikSiswaAktif()->whereBelongsTo($tahunAjaranAktif)->where('semester', $semester)->count()
             : 0;
 
+        $jumlahAlumni = Siswa::query()->where('status', StatusSiswa::Lulus)->count();
+        $jumlahMutasi = $tahunAjaranAktif ? MutasiSiswa::query()->whereBelongsTo($tahunAjaranAktif)->count() : 0;
+
         return [
             Stat::make('Siswa Aktif', $jumlahAktif)
-                ->description('L '.($perJenisKelamin[JenisKelamin::LakiLaki->value] ?? 0).' · P '.($perJenisKelamin[JenisKelamin::Perempuan->value] ?? 0))
+                ->description("L {$jumlahLaki} · P {$jumlahPerempuan}")
+                ->descriptionIcon('heroicon-m-user-group')
                 ->icon('heroicon-o-user-group')
                 ->color('success')
+                ->chart([$jumlahLaki, $jumlahPerempuan, $jumlahAktif])
                 ->url(SiswaResource::getUrl()),
-            Stat::make('Alumni (Lulus)', Siswa::query()->where('status', StatusSiswa::Lulus)->count())
+            Stat::make('Alumni (Lulus)', $jumlahAlumni)
+                ->description('Total lulusan tercatat')
+                ->descriptionIcon('heroicon-m-academic-cap')
                 ->icon('heroicon-o-academic-cap')
+                ->color('info')
+                ->chart([0, $jumlahAlumni])
                 ->url(SiswaResource::getUrl()),
             Stat::make('Rapor Semester Ini', "{$raporSemesterIni} / {$jumlahAktif}")
                 ->description($tahunAjaranAktif ? "{$tahunAjaranAktif->nama} · {$semester->getLabel()}" : 'Belum ada tahun ajaran aktif')
+                ->descriptionIcon($jumlahAktif > 0 && $raporSemesterIni >= $jumlahAktif ? 'heroicon-m-check-badge' : 'heroicon-m-clock')
                 ->color($jumlahAktif > 0 && $raporSemesterIni >= $jumlahAktif ? 'success' : 'warning')
                 ->icon('heroicon-o-document-chart-bar')
+                ->chart([0, $raporSemesterIni, $jumlahAktif])
                 ->url(RaporResource::getUrl()),
-            Stat::make('Mutasi Tahun Ajaran Ini', $tahunAjaranAktif ? MutasiSiswa::query()->whereBelongsTo($tahunAjaranAktif)->count() : 0)
+            Stat::make('Mutasi Tahun Ajaran Ini', $jumlahMutasi)
                 ->description('Pindah masuk, pindah keluar, dan keluar')
+                ->descriptionIcon('heroicon-m-arrows-right-left')
                 ->icon('heroicon-o-arrows-right-left')
+                ->color($jumlahMutasi > 0 ? 'danger' : 'info')
+                ->chart([0, $jumlahMutasi])
                 ->url(MutasiSiswaResource::getUrl()),
         ];
     }

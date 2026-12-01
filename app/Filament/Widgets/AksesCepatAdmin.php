@@ -35,39 +35,6 @@ class AksesCepatAdmin extends Widget
     protected string $view = 'filament.widgets.akses-cepat-admin';
 
     /**
-     * @return list<array{label: string, url: string, ikon: string, warna: string}>
-     */
-    public function daftarPanel(): array
-    {
-        $user = Filament::auth()->user();
-        if ($user === null) {
-            return [];
-        }
-
-        $definisi = [
-            'guru' => ['label' => 'Panel Guru', 'ikon' => 'heroicon-o-academic-cap', 'warna' => 'emerald'],
-            'ujian' => ['label' => 'Panel Ujian', 'ikon' => 'heroicon-o-clipboard-document-check', 'warna' => 'indigo'],
-            'bendahara' => ['label' => 'Panel Bendahara', 'ikon' => 'heroicon-o-banknotes', 'warna' => 'amber'],
-            'akreditasi' => ['label' => 'Panel Akreditasi', 'ikon' => 'heroicon-o-shield-check', 'warna' => 'sky'],
-        ];
-
-        $hasil = [];
-        foreach ($definisi as $id => $info) {
-            $panel = Filament::getPanel($id);
-            if ($user->canAccessPanel($panel)) {
-                $hasil[] = [
-                    'label' => $info['label'],
-                    'url' => $panel->getUrl(),
-                    'ikon' => $info['ikon'],
-                    'warna' => $info['warna'],
-                ];
-            }
-        }
-
-        return $hasil;
-    }
-
-    /**
      * @return list<array{judul: string, nilai: string, keterangan: string, url: string, ikon: string}>
      */
     public function kartuAksesCepat(): array

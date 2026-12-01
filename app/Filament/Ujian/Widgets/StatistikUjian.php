@@ -40,24 +40,32 @@ class StatistikUjian extends StatsOverviewWidget
             Stat::make('Bank Soal', number_format($totalSoal))
                 ->description("{$soalSiap} siap pakai · {$soalDraf} draf")
                 ->descriptionIcon(Heroicon::OutlinedQuestionMarkCircle)
-                ->color($soalSiap > 0 ? 'success' : 'gray')
+                ->icon(Heroicon::OutlinedQuestionMarkCircle)
+                ->color($soalSiap > 0 ? 'success' : 'warning')
+                ->chart([$soalDraf, $soalSiap, $totalSoal])
                 ->url(SoalResource::getUrl('index')),
 
             Stat::make('Total Ujian', number_format($totalUjian))
                 ->description($ujianMendatang > 0 ? "{$ujianMendatang} ujian terjadwal" : 'Belum ada jadwal mendatang')
                 ->descriptionIcon(Heroicon::OutlinedDocumentText)
-                ->color('primary')
+                ->icon(Heroicon::OutlinedDocumentText)
+                ->color('info')
+                ->chart([max(0, $totalUjian - $ujianMendatang), $ujianMendatang, $totalUjian])
                 ->url(UjianResource::getUrl('index')),
 
             Stat::make('Peserta Dinilai', number_format($pesertaDinilai))
                 ->description('Lembar jawaban sudah dikoreksi')
                 ->descriptionIcon(Heroicon::OutlinedClipboardDocumentCheck)
-                ->color('info'),
+                ->icon(Heroicon::OutlinedClipboardDocumentCheck)
+                ->color('warning')
+                ->chart([0, $pesertaDinilai]),
 
             Stat::make('Rata-rata Nilai', $rataRataNilai !== null ? number_format((float) $rataRataNilai, 1) : '—')
                 ->description($rataRataNilai !== null ? 'Dari seluruh peserta dinilai' : 'Belum ada nilai masuk')
                 ->descriptionIcon(Heroicon::OutlinedAcademicCap)
-                ->color($rataRataNilai === null ? 'gray' : ((float) $rataRataNilai >= 75 ? 'success' : 'warning')),
+                ->icon(Heroicon::OutlinedAcademicCap)
+                ->color($rataRataNilai === null ? 'gray' : ((float) $rataRataNilai >= 75 ? 'success' : 'danger'))
+                ->chart($rataRataNilai !== null ? [0, (float) $rataRataNilai, 100] : null),
         ];
     }
 }

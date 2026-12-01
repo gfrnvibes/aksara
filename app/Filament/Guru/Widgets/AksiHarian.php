@@ -24,16 +24,48 @@ class AksiHarian extends StatsOverviewWidget
         if (! $user instanceof User || $user->gtk === null) {
             return [];
         }
-        $status = PresensiGtk::query()->where('gtk_id', $user->gtk->id)->where('tanggal', AksesHarian::hariIni())->value('status');
-        $stats = [Stat::make('Kehadiran saya', PresensiGtk::STATUS[$status] ?? 'Belum')->description('Catat kehadiran GTK')->icon('heroicon-o-identification')->color($status === 'hadir' ? 'success' : 'warning')->url(KehadiranGtk::getUrl())];
-        if ($user->gtk->kelasPerwalian()->exists() || AksesHarian::piket($user, AksesHarian::hariIni())) {
-            $stats[] = Stat::make('Presensi kelas', 'Isi Presensi')->description('Kehadiran siswa harian')->icon('heroicon-o-user-group')->color('info')->url(PresensiKelas::getUrl());
+        $hariIni = AksesHarian::hariIni();
+        $status = PresensiGtk::query()->where('gtk_id', $user->gtk->id)->where('tanggal', $hariIni)->value('status');
+        $riwayat = PresensiGtk::query()
+            ->where('gtk_id', $user->gtk->id)
+            ->where('tanggal', '>=', now()->subDays(6)->toDateString())
+            ->pluck('status', 'tanggal');
+        $chartKehadiran = collect(range(6, 0))
+            ->map(fn (int $mundur): int => ($riwayat[now()->subDays($mundur)->toDateString()] ?? null) === 'hadir' ? 1 : 0)
+            ->all();
+
+        $stats = [
+            Stat::make('Kehadiran saya', PresensiGtk::STATUS[$status] ?? 'Belum')
+                ->description('Catat kehadiran GTK')
+                ->descriptionIcon($status === 'hadir' ? 'heroicon-m-check-circle' : 'heroicon-m-clock')
+                ->icon('heroicon-o-identification')
+                ->color($status === 'hadir' ? 'success' : 'warning')
+                ->chart($chartKehadiran)
+                ->url(KehadiranGtk::getUrl()),
+        ];
+        if ($user->gtk->kelasPerwalian()->exists() || AksesHarian::piket($user, $hariIni)) {
+            $stats[] = Stat::make('Presensi kelas', 'Isi Presensi')
+                ->description('Kehadiran siswa harian')
+                ->descriptionIcon('heroicon-m-arrow-right')
+                ->icon('heroicon-o-user-group')
+                ->color('info')
+                ->url(PresensiKelas::getUrl());
         }
-        if (AksesHarian::piket($user, AksesHarian::hariIni())) {
-            $stats[] = Stat::make('Piket hari ini', 'Catat Piket')->description('Kelas kosong & izin')->icon('heroicon-o-clipboard-document-list')->color('warning')->url(BukuPiket::getUrl());
+        if (AksesHarian::piket($user, $hariIni)) {
+            $stats[] = Stat::make('Piket hari ini', 'Catat Piket')
+                ->description('Kelas kosong & izin')
+                ->descriptionIcon('heroicon-m-arrow-right')
+                ->icon('heroicon-o-clipboard-document-list')
+                ->color('warning')
+                ->url(BukuPiket::getUrl());
         }
         if ($user->canAccessPanel(Filament::getPanel('ujian'))) {
-            $stats[] = Stat::make('Panel Ujian', 'Bank Soal')->description('Kelola soal & ujian')->icon('heroicon-o-clipboard-document-check')->color('primary')->url(Filament::getPanel('ujian')->getUrl());
+            $stats[] = Stat::make('Panel Ujian', 'Bank Soal')
+                ->description('Kelola soal & ujian')
+                ->descriptionIcon('heroicon-m-arrow-right')
+                ->icon('heroicon-o-clipboard-document-check')
+                ->color('success')
+                ->url(Filament::getPanel('ujian')->getUrl());
         }
 
         return $stats;

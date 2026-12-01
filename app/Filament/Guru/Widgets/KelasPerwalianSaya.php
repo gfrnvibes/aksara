@@ -54,9 +54,14 @@ class KelasPerwalianSaya extends StatsOverviewWidget
                     ->whereNotNull('catatan')
                     ->count();
 
+                $lengkap = $bercatatan >= $anggota->count() && $anggota->isNotEmpty();
+
                 return Stat::make("Kelas {$kelas->nama}", "{$anggota->count()} siswa")
                     ->description("{$bercatatan} rapor sudah ada catatan wali kelas ({$semester->getLabel()})")
-                    ->color($bercatatan >= $anggota->count() && $anggota->isNotEmpty() ? 'success' : 'warning')
+                    ->descriptionIcon($lengkap ? 'heroicon-m-check-badge' : 'heroicon-m-pencil-square')
+                    ->icon('heroicon-o-user-group')
+                    ->color($lengkap ? 'success' : 'warning')
+                    ->chart([0, $bercatatan, $anggota->count()])
                     ->url(RaporKelasSaya::getUrl(['kelas' => $kelas->id]));
             })
             ->all();

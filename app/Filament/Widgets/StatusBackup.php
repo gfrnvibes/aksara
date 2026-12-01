@@ -39,6 +39,7 @@ class StatusBackup extends StatsOverviewWidget
                         ? "{$status['amount']} backup · terbaru {$status['newest']} · {$status['usedStorage']}"
                         : 'Periksa kredensial atau koneksi ke lokasi penyimpanan.',
                 )
+                ->descriptionIcon($status['reachable'] && $status['healthy'] ? 'heroicon-m-check-circle' : 'heroicon-m-x-circle')
                 ->icon($status['reachable'] && $status['healthy'] ? 'heroicon-o-shield-check' : 'heroicon-o-exclamation-triangle')
                 ->color($status['reachable'] && $status['healthy'] ? 'success' : 'danger'))
             ->all();

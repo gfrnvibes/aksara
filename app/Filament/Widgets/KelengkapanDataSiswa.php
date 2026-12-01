@@ -45,7 +45,7 @@ class KelengkapanDataSiswa extends TableWidget
     {
         return $table
             ->heading('Data Siswa Belum Lengkap')
-            ->description('Siswa aktif yang biodatanya masih kosong untuk kebutuhan buku induk dan surat.')
+            // ->description('Siswa aktif yang biodatanya masih kosong untuk kebutuhan buku induk dan surat.')
             ->query(fn (): Builder => static::querySiswaBelumLengkap()->with(['kelas', 'ayah', 'ibu']))
             ->defaultSort('nama_lengkap')
             ->defaultPaginationPageOption(5)
@@ -56,8 +56,7 @@ class KelengkapanDataSiswa extends TableWidget
                 TextColumn::make('nis')
                     ->label('NIS'),
                 TextColumn::make('nama_lengkap')
-                    ->label('Nama')
-                    ->searchable(),
+                    ->label('Nama'),
                 TextColumn::make('kelas.nama')
                     ->label('Kelas')
                     ->placeholder('-'),

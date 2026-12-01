@@ -36,7 +36,7 @@ class SiswaPerKelas extends TableWidget
 
         return $table
             ->heading('Siswa per Kelas')
-            ->description("Rapor dihitung untuk {$semester->getLabel()} tahun ajaran aktif.")
+            // ->description("Rapor dihitung untuk {$semester->getLabel()} tahun ajaran aktif.")
             ->query(fn (): Builder => Kelas::query()
                 ->aktif()
                 ->withCount([
