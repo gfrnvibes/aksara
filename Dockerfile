@@ -1,8 +1,12 @@
 # syntax=docker/dockerfile:1
 
-# Stage 1: Install PHP production dependencies
-FROM serversideup/php:8.4-fpm-nginx AS composer
+# Base PHP image with required extensions
+FROM serversideup/php:8.4-fpm-nginx AS php-base
 USER root
+RUN install-php-extensions intl gd exif
+
+# Stage 1: Install PHP production dependencies
+FROM php-base AS composer
 WORKDIR /app
 
 COPY composer.json composer.lock ./
@@ -35,9 +39,8 @@ COPY --from=composer /app/vendor ./vendor
 RUN npm run build
 
 # Stage 3: Final production image
-FROM serversideup/php:8.4-fpm-nginx
+FROM php-base
 
-USER root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client \
     && rm -rf /var/lib/apt/lists/*
