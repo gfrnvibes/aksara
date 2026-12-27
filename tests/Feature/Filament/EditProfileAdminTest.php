@@ -45,3 +45,17 @@ it('allows super admin to open and update profile and password', function () {
 
     expect(Hash::check('Rahasia123!', $admin->fresh()->password))->toBeTrue();
 });
+
+it('preserves https scheme without port 80 behind cloudflare tunnel and traefik', function () {
+    $response = $this->withHeaders([
+        'Host' => 'mtsattaufiq.sch.id',
+        'CF-Visitor' => '{"scheme":"https"}',
+        'X-Forwarded-Proto' => 'http',
+        'X-Forwarded-Port' => '80',
+    ])->get('/admin/login');
+
+    $response->assertSuccessful();
+    expect($response->getContent())
+        ->not->toContain('https://mtsattaufiq.sch.id:80')
+        ->not->toContain('http://mtsattaufiq.sch.id');
+});

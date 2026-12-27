@@ -21,6 +21,7 @@ class TrustHttpsProxy
 
         if (str_contains($cfVisitor, '"https"') || $isHttpsProduction) {
             $request->headers->set('X-Forwarded-Proto', 'https');
+            $request->headers->set('X-Forwarded-Port', '443');
             $request->server->set('HTTPS', 'on');
             $request->server->set('SERVER_PORT', 443);
         }
