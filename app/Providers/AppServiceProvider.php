@@ -31,7 +31,11 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Joaopaulolndev\FilamentEditProfile\Livewire\BrowserSessionsForm;
+use Joaopaulolndev\FilamentEditProfile\Livewire\EditPasswordForm;
+use Joaopaulolndev\FilamentEditProfile\Livewire\EditProfileForm;
 use League\Flysystem\Filesystem;
+use Livewire\Livewire;
 use Masbug\Flysystem\GoogleDriveAdapter;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Backup\Tasks\Backup\DbDumperFactory;
@@ -86,6 +90,10 @@ class AppServiceProvider extends ServiceProvider
         $this->registerGoogleDriveDisk();
         $this->registerPostgreSqlDumper();
         $this->registerNotifikasiSiswaListeners();
+
+        Livewire::component('edit_profile_form', EditProfileForm::class);
+        Livewire::component('edit_password_form', EditPasswordForm::class);
+        Livewire::component('browser_sessions_form', BrowserSessionsForm::class);
     }
 
     /**
