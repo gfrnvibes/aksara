@@ -1,7 +1,10 @@
-<div style="display: flex; align-items: center; height: 2.5rem; min-width: 0; max-width: 100%; overflow: hidden;">
+<div class="flex h-10 min-w-0 max-w-full items-center gap-2.5 overflow-hidden">
     <img
-        src="{{ asset('logo-aksara.png') }}"
+        src="{{ asset('LOGO%20ATTAUFIQ%20Revisi.png') }}"
         alt="{{ filament()->getBrandName() }}"
-        style="display: block; height: 2.5rem; width: auto; max-width: 100%; object-fit: contain;"
+        class="h-8 w-8 shrink-0 object-contain"
     />
+    <span class="truncate text-lg font-bold tracking-tight text-gray-900 dark:text-white">
+        aksara
+    </span>
 </div>

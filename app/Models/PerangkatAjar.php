@@ -71,7 +71,10 @@ class PerangkatAjar extends Model implements ProvidesActivityTitle
 
     public function activityTitle(): string
     {
-        return "Perangkat Ajar {$this->mataPelajaran?->nama} Kelas {$this->kelas?->nama}";
+        $namaMapel = $this->mataPelajaran instanceof MataPelajaran ? $this->mataPelajaran->nama : ($this->mataPelajaran()->value('nama') ?? '-');
+        $namaKelas = $this->getAttribute('kelas') ?: ($this->kelas()->value('nama') ?? '-');
+
+        return "Perangkat Ajar {$namaMapel} Kelas {$namaKelas}";
     }
 
     /**

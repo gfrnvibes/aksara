@@ -136,6 +136,7 @@ class SuratExport
             'data' => [
                 ...static::dataUmum($surat->perihal, ['nomor' => $surat->nomor], $surat->tanggal, null),
                 'surat' => $surat,
+                'ukuranFont' => $surat->ukuran_font ?: 12,
             ],
             'namaFile' => Str::slug("surat {$surat->nomor} {$surat->perihal}").'.pdf',
         ];

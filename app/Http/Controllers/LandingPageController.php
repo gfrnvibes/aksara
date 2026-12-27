@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BukuPerpustakaan;
 use App\Models\Ekstrakurikuler;
 use App\Models\GaleriKegiatan;
 use App\Models\MataPelajaran;
@@ -41,6 +42,7 @@ class LandingPageController extends Controller
             'program' => static::program(),
             'nilai' => static::nilai(),
             'jumlahGaleri' => GaleriKegiatan::query()->publik()->count(),
+            'jumlahBuku' => BukuPerpustakaan::query()->aktif()->count(),
             'spmb' => TahunAjaran::pendaftaranPpdbDibuka(),
         ]);
     }

@@ -98,4 +98,9 @@ class InputNilai extends InputNilaiKelas
             ->where('mata_pelajaran_id', $mataPelajaranId)
             ->exists();
     }
+
+    protected static function bolehOverrideNilaiAkhir(): bool
+    {
+        return false;
+    }
 }

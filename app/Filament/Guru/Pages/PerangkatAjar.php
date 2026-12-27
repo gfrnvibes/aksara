@@ -2,6 +2,7 @@
 
 namespace App\Filament\Guru\Pages;
 
+use App\Enums\Kurikulum;
 use App\Models\Gtk;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
@@ -73,6 +74,8 @@ class PerangkatAjar extends Page
 
     public int $jp_per_minggu = 5;
 
+    public string $model_pembelajaran = 'deep_learning';
+
     // Perangkat Ajar state
     public ?int $perangkatAjarId = null;
 
@@ -91,6 +94,12 @@ class PerangkatAjar extends Page
 
     public ?array $activeModulData = null;
 
+    public string $editModel = '';
+
+    public string $editPendekatan = '';
+
+    public string $editMetode = '';
+
     public bool $isGenerating = false;
 
     public ?string $generatingTpCode = null;
@@ -107,6 +116,20 @@ class PerangkatAjar extends Page
         $user = Filament::auth()->user();
 
         return $user instanceof User ? $user->gtk : null;
+    }
+
+    public function kurikulumAktif(): Kurikulum
+    {
+        $tahun = $this->tahun_ajaran_id
+            ? TahunAjaran::query()->find($this->tahun_ajaran_id)
+            : TahunAjaran::query()->where('is_aktif', true)->first();
+
+        return $tahun !== null ? $tahun->kurikulum : Kurikulum::bawaan();
+    }
+
+    public function getTitle(): string
+    {
+        return 'Perangkat Ajar '.$this->kurikulumAktif()->getLabel();
     }
 
     public function mount(): void
@@ -378,6 +401,9 @@ class PerangkatAjar extends Page
             $service = app(GeminiKurikulumService::class);
 
             $identitas = [
+                'tahun_ajaran_id' => $this->tahun_ajaran_id,
+                'kurikulum' => $this->kurikulumAktif()->value,
+                'model_pembelajaran' => $this->model_pembelajaran,
                 'satuan_pendidikan' => $this->satuan_pendidikan,
                 'mata_pelajaran' => $mapel?->nama ?? 'Matematika',
                 'kelas' => $this->kelas_teks,
@@ -421,7 +447,32 @@ class PerangkatAjar extends Page
     {
         $this->selectedModulTp = $kodeTp;
         $this->activeModulData = $this->modul_ajars[$kodeTp] ?? null;
+        $this->editModel = (string) ($this->activeModulData['model_metode']['model'] ?? '');
+        $this->editPendekatan = (string) ($this->activeModulData['model_metode']['pendekatan'] ?? '');
+        $this->editMetode = (string) ($this->activeModulData['model_metode']['metode'] ?? '');
         $this->modalModulOpen = true;
+    }
+
+    public function simpanModelMetodeModul(): void
+    {
+        if (! $this->selectedModulTp || ! isset($this->modul_ajars[$this->selectedModulTp])) {
+            return;
+        }
+
+        $this->modul_ajars[$this->selectedModulTp]['model_metode'] = [
+            'model' => $this->editModel,
+            'pendekatan' => $this->editPendekatan,
+            'metode' => $this->editMetode,
+        ];
+        $this->activeModulData = $this->modul_ajars[$this->selectedModulTp];
+
+        if ($this->perangkatAjarId) {
+            PerangkatAjarModel::where('id', $this->perangkatAjarId)->update([
+                'modul_ajars' => $this->modul_ajars,
+            ]);
+        }
+
+        Notification::make()->success()->title('Model & metode modul ajar diperbarui')->send();
     }
 
     public function tutupModulAjar(): void

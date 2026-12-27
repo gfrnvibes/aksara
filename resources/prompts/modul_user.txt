@@ -10,6 +10,9 @@ PARAMETER WAKTU:
 - JP per Minggu: {{jp_per_minggu}} JP
 - Durasi per 1 JP: 40 menit
 
+KONTEKS KURIKULUM AKTIF:
+{{konteks_kurikulum}}
+
 STRUKTUR JSON OUTPUT MODUL AJAR:
 {
   "identitas": {

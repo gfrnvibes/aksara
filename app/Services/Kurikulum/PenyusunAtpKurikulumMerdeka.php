@@ -2,11 +2,12 @@
 
 namespace App\Services\Kurikulum;
 
+use App\Enums\Kurikulum;
 use App\Models\AlurTujuanPembelajaran;
-use App\Models\AlurTujuanPembelajaranItem;
 use App\Models\Gtk;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
+use App\Models\TahunAjaran;
 use App\Services\Gemini\KlienGemini;
 use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
@@ -108,8 +109,11 @@ class PenyusunAtpKurikulumMerdeka
         string $namaKelas,
         string $fase,
         string $jenjang = 'SMP',
-        ?string $instruksiKhusus = null
+        ?string $instruksiKhusus = null,
+        ?Kurikulum $kurikulum = null,
     ): array {
+        $tahunAktif = TahunAjaran::query()->where('is_aktif', true)->first();
+        $kurikulum ??= $tahunAktif !== null ? $tahunAktif->kurikulum : Kurikulum::bawaan();
         $defaultCp = "Peserta didik memahami konsep esensial, keterampilan proses, serta penalaran kritis mata pelajaran {$namaMapel} Fase {$fase} jenjang {$jenjang}.";
         $defaultCatatan = "ATP disusun secara hierarkis dari kompetensi sederhana menuju kompleks sesuai karakteristik peserta didik jenjang {$jenjang} Kelas {$namaKelas} untuk panduan 1 tahun pelajaran.";
 
@@ -155,7 +159,13 @@ class PenyusunAtpKurikulumMerdeka
             .'] '
             .'}';
 
+        if ($kurikulum->isBerbasisCinta()) {
+            $promptSistem .= ' Karena kurikulum aktif adalah Kurikulum Merdeka Berbasis Cinta (KBC), '
+                .'sisipkan nilai Panca Cinta (Cinta Allah & Rasul-Nya, Cinta Diri & Sesama, Cinta Ilmu, Cinta Lingkungan, Cinta Bangsa & Negeri) pada rumusan TP dan kolom keterangan.';
+        }
+
         $promptUser = json_encode(array_filter([
+            'kurikulum' => $kurikulum->getLabel(),
             'jenjang' => $jenjang,
             'kelas' => $namaKelas,
             'fase' => $fase,
@@ -839,7 +849,7 @@ class PenyusunAtpKurikulumMerdeka
                 'urutan' => 3,
                 'elemen_cp' => 'Evaluasi & Kreasi Mandiri',
                 'capaian_pembelajaran' => "Peserta didik mampu menghasilkan karya, gagasan solutif, atau laporan proyek komprehensif bidang {$namaMapel}.",
-                'tujuan_pembelajaran' => "Mengevaluasi hasil kerja serta merancang karya inovatif berbasis profil pelajar Pancasila.",
+                'tujuan_pembelajaran' => 'Mengevaluasi hasil kerja serta merancang karya inovatif berbasis profil pelajar Pancasila.',
                 'materi_pembelajaran' => 'Proyek Kreatif dan Evaluasi Komprehensif',
                 'alur_tujuan_pembelajaran' => 'Alur 3 (Sintesis Kompleks dan Proyek Portofolio)',
                 'alokasi_waktu_jp' => 16,

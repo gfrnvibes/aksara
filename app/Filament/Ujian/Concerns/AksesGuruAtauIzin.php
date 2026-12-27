@@ -31,6 +31,11 @@ trait AksesGuruAtauIzin
         return $user instanceof User ? $user : null;
     }
 
+    protected static function adalahSuperAdmin(?User $user): bool
+    {
+        return $user !== null && $user->hasRole(config('filament-shield.super_admin.name'));
+    }
+
     /**
      * The subjects the user may work with: all active ones for staff, otherwise those the teacher teaches this year.
      *
@@ -39,7 +44,7 @@ trait AksesGuruAtauIzin
     public static function pilihanMapel(): array
     {
         $user = static::pengguna();
-        $semua = $user?->can('Create:'.static::izin()) ?? false;
+        $semua = static::adalahSuperAdmin($user) || ($user?->can('Create:'.static::izin()) ?? false);
 
         // Asked several times per request (query scope, every row's authorization); look it up once.
         return once(function () use ($user, $semua): array {
@@ -72,7 +77,9 @@ trait AksesGuruAtauIzin
 
     public static function getEloquentQuery(): Builder
     {
-        if (static::pengguna()?->can('ViewAny:'.static::izin()) ?? false) {
+        $user = static::pengguna();
+
+        if (static::adalahSuperAdmin($user) || ($user?->can('ViewAny:'.static::izin()) ?? false)) {
             return parent::getEloquentQuery();
         }
 
@@ -103,7 +110,7 @@ trait AksesGuruAtauIzin
             return Response::deny();
         }
 
-        if ($user->can("{$izin}:".static::izin())) {
+        if (static::adalahSuperAdmin($user) || $user->can("{$izin}:".static::izin())) {
             return Response::allow();
         }
 

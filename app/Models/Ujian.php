@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $nama
  * @property string $sumber_soal 'bank_soal' | 'mgmp'
+ * @property string $kategori 'resmi' | 'harian'
  * @property int $tahun_ajaran_id
  * @property int|null $kegiatan_ujian_id
  * @property Semester $semester
@@ -45,7 +46,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, PesertaUjian> $peserta
  */
 #[Fillable([
-    'nama', 'sumber_soal', 'tahun_ajaran_id', 'kegiatan_ujian_id', 'semester', 'mata_pelajaran_id',
+    'nama', 'sumber_soal', 'kategori', 'tahun_ajaran_id', 'kegiatan_ujian_id', 'semester', 'mata_pelajaran_id',
     'tingkat', 'tanggal', 'durasi_menit', 'jumlah_paket', 'kkm', 'petunjuk',
     'struktur_soal', 'naskah_path', 'kunci_jawaban', 'status_kunci', 'user_id',
 ])]
@@ -61,6 +62,26 @@ class Ujian extends Model implements ProvidesActivityTitle
     public const string SUMBER_BANK_SOAL = 'bank_soal';
 
     public const string SUMBER_MGMP = 'mgmp';
+
+    public const string KATEGORI_RESMI = 'resmi';
+
+    public const string KATEGORI_HARIAN = 'harian';
+
+    /**
+     * @return array<string, string>
+     */
+    public static function opsiKategori(): array
+    {
+        return [
+            static::KATEGORI_RESMI => 'Ujian Resmi',
+            static::KATEGORI_HARIAN => 'Tugas / Ulangan Harian',
+        ];
+    }
+
+    public function isResmi(): bool
+    {
+        return ($this->kategori ?? static::KATEGORI_RESMI) === static::KATEGORI_RESMI;
+    }
 
     public const string KUNCI_BELUM = 'belum';
 

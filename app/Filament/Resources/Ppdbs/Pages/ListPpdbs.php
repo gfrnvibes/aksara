@@ -7,7 +7,9 @@ use App\Filament\Actions\ImportPpdbAction;
 use App\Filament\Resources\Ppdbs\PpdbResource;
 use App\Filament\Resources\TahunAjarans\TahunAjaranResource;
 use App\Models\Ppdb;
+use App\Services\Ppdb\PembuatTemplateFormulirSpmb;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -33,6 +35,34 @@ class ListPpdbs extends ListRecords
                 ->url(TahunAjaranResource::getUrl())
                 ->tooltip('Tanggal buka dan tutup formulir SPMB diatur per tahun ajaran.')
                 ->visible(fn (): bool => TahunAjaranResource::canViewAny()),
+            ActionGroup::make([
+                Action::make('unduhFormulirPdf')
+                    ->label('Template PDF')
+                    ->icon(Heroicon::OutlinedDocumentArrowDown)
+                    ->action(function (PembuatTemplateFormulirSpmb $pembuat) {
+                        $isi = $pembuat->pdf();
+
+                        return response()->streamDownload(function () use ($isi): void {
+                            echo $isi;
+                        }, $pembuat->namaFile('pdf'), ['Content-Type' => 'application/pdf']);
+                    }),
+                Action::make('unduhFormulirWord')
+                    ->label('Template Word (.docx)')
+                    ->icon(Heroicon::OutlinedDocumentText)
+                    ->action(function (PembuatTemplateFormulirSpmb $pembuat) {
+                        $isi = $pembuat->docx();
+
+                        return response()->streamDownload(function () use ($isi): void {
+                            echo $isi;
+                        }, $pembuat->namaFile('docx'), [
+                            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                        ]);
+                    }),
+            ])
+                ->label('Unduh Formulir')
+                ->icon(Heroicon::OutlinedArrowDownTray)
+                ->color('gray')
+                ->button(),
             ImportPpdbAction::make(),
             CreateAction::make(),
         ];

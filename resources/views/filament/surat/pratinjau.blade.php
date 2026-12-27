@@ -6,7 +6,7 @@
 <style>
     .pratinjau-surat-wadah { background: var(--gray-100); padding: 1rem; overflow-x: auto; }
     .dark .pratinjau-surat-wadah { background: var(--gray-800); }
-    .pratinjau-surat { width: 100%; max-width: 210mm; min-height: 297mm; margin: 0 auto; padding: 14mm 16mm; background: #fff; color: #000; box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); font-family: "Times New Roman", Times, serif; font-size: 12px; line-height: 1.5; }
+    .pratinjau-surat { width: 100%; max-width: 210mm; min-height: 297mm; margin: 0 auto; padding: 14mm 16mm; background: #fff; color: #000; box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); font-family: "Times New Roman", Times, serif; font-size: {{ (int) ($surat->ukuran_font ?: 12) }}pt; line-height: 1.5; }
     .pratinjau-surat .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 6px; margin-bottom: 14px; }
     .pratinjau-surat .kop .instansi { font-size: 1.1em; font-weight: bold; }
     .pratinjau-surat .kop .madrasah { font-size: 1.5em; font-weight: bold; }

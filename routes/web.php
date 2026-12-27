@@ -8,6 +8,7 @@ use App\Http\Controllers\CetakDenahDanKartuController;
 use App\Http\Controllers\CetakHarianController;
 use App\Http\Controllers\CetakJadwalController;
 use App\Http\Controllers\CetakPerangkatAjarController;
+use App\Http\Controllers\CetakPerangkatUjianController;
 use App\Http\Controllers\CetakProsemController;
 use App\Http\Controllers\CetakProtaController;
 use App\Http\Controllers\CetakRaporController;
@@ -32,6 +33,8 @@ Route::post('/perpustakaan/{buku}/sampul-otomatis', [PerpustakaanPublikControlle
 Route::get('/perpustakaan/{buku}/viewer', [PerpustakaanPublikController::class, 'viewer'])->name('perpustakaan.viewer');
 Route::get('/perpustakaan/{buku}/baca', [PerpustakaanPublikController::class, 'baca'])->name('perpustakaan.baca');
 Route::get('/spmb', [PpdbController::class, 'create'])->name('ppdb');
+Route::get('/spmb/formulir/pdf', [PpdbController::class, 'unduhFormulirPdf'])->name('ppdb.formulir.pdf');
+Route::get('/spmb/formulir/word', [PpdbController::class, 'unduhFormulirWord'])->name('ppdb.formulir.word');
 Route::post('/spmb', [PpdbController::class, 'store'])->middleware('throttle:10,60')->name('ppdb.store');
 Route::post('/spmb/status', [PpdbController::class, 'cekStatus'])->middleware('throttle:10,1')->name('ppdb.status');
 Route::permanentRedirect('/ppdb', '/spmb');
@@ -65,6 +68,9 @@ Route::middleware('auth')->group(function () {
     Route::get('cetak-daftar-peserta-ujian/{kegiatan}', [CetakDenahDanKartuController::class, 'daftarPeserta'])->name('ujian.daftar-peserta');
     Route::get('cetak-daftar-hadir-ujian/{kegiatan}', [CetakDenahDanKartuController::class, 'daftarHadir'])->name('ujian.daftar-hadir');
     Route::get('cetak-paket-ujian/{kegiatan}', [CetakDenahDanKartuController::class, 'semuanya'])->name('ujian.semuanya');
+    Route::get('cetak-perangkat-ujian/{kegiatan}/{dokumen}', CetakPerangkatUjianController::class)
+        ->whereIn('dokumen', CetakPerangkatUjianController::DOKUMEN)
+        ->name('ujian.perangkat.cetak');
     Route::get('akreditasi/dokumen/{dokumen}/cetak', [CetakAkreditasiController::class, 'dokumen'])->name('akreditasi.dokumen.cetak');
     Route::get('akreditasi/bundel/{tahunAjaran}', [CetakAkreditasiController::class, 'bundel'])->name('akreditasi.bundel');
     Route::get('akreditasi/edm/butir/{indikator}/cetak', [EdmController::class, 'cetakButir'])->name('akreditasi.edm.cetak');

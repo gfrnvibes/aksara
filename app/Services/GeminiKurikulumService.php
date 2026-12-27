@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\Kurikulum;
 use App\Models\KalenderAkademik;
+use App\Models\TahunAjaran;
 use App\Services\Gemini\KlienGemini;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -58,6 +60,9 @@ class GeminiKurikulumService
             }
         }
 
+        $kurikulum = $this->resolveKurikulum($params);
+        $konteksKurikulum = $this->konteksKurikulumPrompt($kurikulum);
+
         // Ganti variabel placeholder {{...}}
         $placeholders = [
             '{{nama_madrasah}}' => $params['satuan_pendidikan'] ?? 'MTs At-Taufiq Cisurupan',
@@ -73,8 +78,12 @@ class GeminiKurikulumService
             '{{tahun_pelajaran}}' => $params['tahun_pelajaran'] ?? '2026/2027',
             '{{jp_per_minggu}}' => (string) ($params['jp_per_minggu'] ?? 5),
             '{{json_kalender_atau_kosong_untuk_otomatis}}' => $kalenderJson,
+            '{{konteks_kurikulum}}' => $konteksKurikulum,
         ];
 
+        $renderedSystemPrompt = $kurikulum->isBerbasisCinta()
+            ? $systemPrompt."\n\n".$konteksKurikulum
+            : $systemPrompt;
         $renderedUserPrompt = str_replace(array_keys($placeholders), array_values($placeholders), $userPrompt);
 
         $hasil = null;
@@ -82,7 +91,7 @@ class GeminiKurikulumService
         if (KlienGemini::aktif()) {
             try {
                 $rawJson = $this->klien->hasilkan(
-                    $systemPrompt,
+                    $renderedSystemPrompt,
                     $renderedUserPrompt,
                     ['responseMimeType' => 'application/json', 'maxOutputTokens' => 8192],
                     120
@@ -122,18 +131,29 @@ class GeminiKurikulumService
         $systemPrompt = $this->bacaPrompt('modul_system.txt');
         $userPrompt = $this->bacaPrompt('modul_user.txt');
 
+        $kurikulum = $this->resolveKurikulum($identitasSekolah);
+        $konteksKurikulum = $this->konteksKurikulumPrompt($kurikulum);
+        $kodeModel = (string) ($identitasSekolah['model_pembelajaran'] ?? ($kurikulum->isBerbasisCinta() ? 'deep_learning' : 'pbl'));
+        $labelModel = static::opsiModelPembelajaran()[$kodeModel] ?? $kodeModel;
+        $instruksiModel = "MODEL PEMBELAJARAN WAJIB: Gunakan model/pendekatan '{$labelModel}' secara konsisten pada field `model_metode` dan seluruh sintaks `kegiatan_pembelajaran` (pendahuluan, inti, penutup).";
+        if ($kodeModel === 'deep_learning') {
+            $instruksiModel .= ' Untuk Deep Learning (Pembelajaran Mendalam), terapkan prinsip Mindful (Berkesadaran), Meaningful (Bermakna), dan Joyful (Menggembirakan) melalui alur pengalaman belajar: Memahami, Mengaplikasi, dan Merefleksi.';
+        }
+
         $placeholders = [
             '{{json_identitas_sekolah}}' => json_encode($identitasSekolah, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
             '{{json_satu_item_master_tp}}' => json_encode($tpTerpilih, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
             '{{jp_per_minggu}}' => (string) $jpPerMinggu,
+            '{{konteks_kurikulum}}' => $konteksKurikulum."\n".$instruksiModel,
         ];
 
+        $renderedSystemPrompt = $systemPrompt."\n\n".$konteksKurikulum."\n".$instruksiModel;
         $renderedUserPrompt = str_replace(array_keys($placeholders), array_values($placeholders), $userPrompt);
 
         if (KlienGemini::aktif()) {
             try {
                 $rawJson = $this->klien->hasilkan(
-                    $systemPrompt,
+                    $renderedSystemPrompt,
                     $renderedUserPrompt,
                     ['responseMimeType' => 'application/json', 'maxOutputTokens' => 8192],
                     120
@@ -149,7 +169,58 @@ class GeminiKurikulumService
         }
 
         // Fallback draf modul ajar lengkap 18 komponen jika Gemini tidak aktif
-        return $this->drafStandarModulAjar($identitasSekolah, $tpTerpilih, $jpPerMinggu);
+        return $this->drafStandarModulAjar($identitasSekolah, $tpTerpilih, $jpPerMinggu, $kurikulum);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function opsiModelPembelajaran(): array
+    {
+        return [
+            'deep_learning' => 'Deep Learning (Pembelajaran Mendalam: Mindful, Meaningful, Joyful)',
+            'pbl' => 'Problem Based Learning (PBL)',
+            'pjbl' => 'Project Based Learning (PjBL)',
+            'discovery' => 'Discovery Learning',
+            'inquiry' => 'Inquiry Learning',
+            'cooperative' => 'Cooperative Learning',
+        ];
+    }
+
+    public function resolveKurikulum(array $data = []): Kurikulum
+    {
+        if (isset($data['kurikulum'])) {
+            if ($data['kurikulum'] instanceof Kurikulum) {
+                return $data['kurikulum'];
+            }
+            $parsed = Kurikulum::tryFrom((string) $data['kurikulum']);
+            if ($parsed !== null) {
+                return $parsed;
+            }
+        }
+
+        $tahunAjaran = ! empty($data['tahun_ajaran_id'])
+            ? TahunAjaran::query()->find((int) $data['tahun_ajaran_id'])
+            : TahunAjaran::query()->where('is_aktif', true)->first();
+
+        return $tahunAjaran?->kurikulum ?? Kurikulum::bawaan();
+    }
+
+    public function konteksKurikulumPrompt(Kurikulum $kurikulum): string
+    {
+        if (! $kurikulum->isBerbasisCinta()) {
+            return 'Kurikulum aktif: '.$kurikulum->getLabel().'.';
+        }
+
+        $pilar = collect(Kurikulum::pancaCinta())
+            ->map(fn (string $ket, string $nama): string => "- {$nama}: {$ket}")
+            ->implode("\n");
+
+        return <<<TEKS
+Kurikulum aktif: Kurikulum Merdeka Berbasis Cinta (KBC) sesuai Keputusan Dirjen Pendis Kemenag No. 6077 Tahun 2025.
+Wajib mengintegrasikan pendekatan Compassionate Teaching (Knowing, Doing, Becoming, Culture) dan nilai Panca Cinta ke dalam tujuan pembelajaran, pemahaman bermakna, kegiatan inti, pertanyaan refleksi, serta asesmen sikap/aksi nyata:
+{$pilar}
+TEKS;
     }
 
     /**
@@ -572,10 +643,28 @@ class GeminiKurikulumService
     /**
      * Draf Standar Modul Ajar 18 Komponen Lengkap + LKPD + Rubrik
      */
-    public function drafStandarModulAjar(array $identitasSekolah, array $tp, int $jpPerMinggu = 5): array
+    public function drafStandarModulAjar(array $identitasSekolah, array $tp, int $jpPerMinggu = 5, ?Kurikulum $kurikulum = null): array
     {
+        $kurikulum ??= $this->resolveKurikulum($identitasSekolah);
+        $isKbc = $kurikulum->isBerbasisCinta();
+        $kodeModel = (string) ($identitasSekolah['model_pembelajaran'] ?? ($isKbc ? 'deep_learning' : 'pbl'));
+        $labelModel = static::opsiModelPembelajaran()[$kodeModel] ?? 'Problem Based Learning (PBL)';
         $alokasiJp = (int) ($tp['alokasi_jp'] ?? $jpPerMinggu);
         $jmlPertemuan = max(1, (int) ceil($alokasiJp / max(1, $jpPerMinggu)));
+
+        $langkahInti = $kodeModel === 'deep_learning'
+            ? [
+                'Memahami (Mindful): Peserta didik mengamati stimulus kontekstual dan menggali makna konsep secara mendalam dengan penuh kesadaran.',
+                'Mengaplikasi (Meaningful): Peserta didik berkolaborasi memecahkan studi kasus nyata atau berkarya sesuai konteks kehidupan sehari-hari.',
+                'Merefleksi (Joyful): Peserta didik mempresentasikan temuan, saling mengapresiasi dengan penuh empati, dan menyimpulkan nilai yang dipelajari.',
+            ]
+            : [
+                'Stimulus/Orientasi: Guru menampilkan media stimulus (gambar/video/studi kasus kontekstual).',
+                'Identifikasi Masalah: Peserta didik secara kritis merumuskan pertanyaan atas stimulus yang diamati.',
+                'Pengumpulan Data: Peserta didik berdiskusi dalam kelompok kerja mengerjakan LKPD terbimbing.',
+                'Pengolahan & Pembuktian: Peserta didik mengolah hasil telaah dan memverifikasi temuannya.',
+                'Menarik Kesimpulan & Presentasi: Perwakilan kelompok mempresentasikan hasil diskusi di depan kelas, kelompok lain menanggapi.',
+            ];
 
         $kegiatan = [];
         for ($p = 1; $p <= $jmlPertemuan; $p++) {
@@ -592,13 +681,7 @@ class GeminiKurikulumService
                     'Guru melakukan apersepsi dengan mengaitkan materi sebelumnya dengan topik hari ini.',
                     'Guru menyampaikan tujuan pembelajaran, skenario aktivitas, dan manfaat materi bagi kehidupan.',
                 ],
-                'inti' => [
-                    'Stimulus/Orientasi: Guru menampilkan media stimulus (gambar/video/studi kasus kontekstual).',
-                    'Identifikasi Masalah: Peserta didik secara kritis merumuskan pertanyaan atas stimulus yang diamati.',
-                    'Pengumpulan Data: Peserta didik berdiskusi dalam kelompok kerja mengerjakan LKPD terbimbing.',
-                    'Pengolahan & Pembuktian: Peserta didik mengolah hasil telaah dan memverifikasi temuannya.',
-                    'Menarik Kesimpulan & Presentasi: Perwakilan kelompok mempresentasikan hasil diskusi di depan kelas, kelompok lain menanggapi.',
-                ],
+                'inti' => $langkahInti,
                 'penutup' => [
                     'Peserta didik bersama guru menyimpulkan poin-poin esensial materi pembelajaran.',
                     'Guru melaksanakan asesmen formatif kilat (exit ticket / refleksi singkat).',
@@ -627,29 +710,40 @@ class GeminiKurikulumService
                 'Peserta didik telah memiliki pengetahuan dasar prasyarat yang relevan dengan topik ini.',
                 'Peserta didik memiliki kemampuan dasar literasi dan numerasi untuk menganalisis data sederhana.',
             ],
-            'profil_p5ra' => [
-                [
-                    'dimensi' => 'Beriman, Bertakwa kepada Tuhan YME, dan Berakhlak Mulia',
-                    'deskripsi' => 'Membiasakan doa sebelum dan sesudah belajar serta bersikap santun dan jujur dalam berpendapat.',
+            'profil_p5ra' => $isKbc
+                ? collect(Kurikulum::pancaCinta())
+                    ->take(3)
+                    ->map(fn (string $ket, string $nama): array => [
+                        'dimensi' => "Panca Cinta: {$nama}",
+                        'deskripsi' => $ket,
+                    ])
+                    ->values()
+                    ->all()
+                : [
+                    [
+                        'dimensi' => 'Beriman, Bertakwa kepada Tuhan YME, dan Berakhlak Mulia',
+                        'deskripsi' => 'Membiasakan doa sebelum dan sesudah belajar serta bersikap santun dan jujur dalam berpendapat.',
+                    ],
+                    [
+                        'dimensi' => 'Bernalar Kritis',
+                        'deskripsi' => 'Mampu memproses informasi, mengidentifikasi argumen logis, dan menyelesaikan persoalan bertahap.',
+                    ],
+                    [
+                        'dimensi' => 'Gotong Royong',
+                        'deskripsi' => 'Mampu bekerja sama, berbagi peran secara adil dalam kelompok, dan saling menghargai gagasan.',
+                    ],
                 ],
-                [
-                    'dimensi' => 'Bernalar Kritis',
-                    'deskripsi' => 'Mampu memproses informasi, mengidentifikasi argumen logis, dan menyelesaikan persoalan bertahap.',
-                ],
-                [
-                    'dimensi' => 'Gotong Royong',
-                    'deskripsi' => 'Mampu bekerja sama, berbagi peran secara adil dalam kelompok, dan saling menghargai gagasan.',
-                ],
-            ],
             'sarana_prasarana' => [
                 'media' => 'Papan tulis, LCD Proyektor, tayangan salindia presentasi, dan LKPD cetak.',
                 'alat' => 'Spidol, penggaris, buku catatan, dan alat tulis peserta didik.',
                 'sumber_belajar' => 'Buku Siswa Kemendikbudristek/Kemenag, modul ajar guru, dan sumber belajar lingkungan sekitar madrasah.',
             ],
             'model_metode' => [
-                'model' => 'Problem Based Learning (PBL) / Discovery Learning',
-                'pendekatan' => 'Saintifik & Deep Learning Berbasis Madrasah',
-                'metode' => 'Diskusi kelompok, tanya jawab interaktif, demonstrasi, dan penugasan mandiri',
+                'model' => $labelModel,
+                'pendekatan' => $kodeModel === 'deep_learning' || $isKbc
+                    ? 'Deep Learning (Mindful, Meaningful, Joyful) & Compassionate Teaching'
+                    : 'Saintifik & Berdiferensiasi',
+                'metode' => 'Diskusi kelompok, tanya jawab interaktif, demonstrasi, dan refleksi terbimbing',
             ],
             'pemahaman_bermakna' => 'Peserta didik menyadari bahwa materi yang dipelajari memberikan keterampilan esensial dalam menyelesaikan problematika kehidupan nyata secara logis dan terstruktur.',
             'pertanyaan_pemantik' => [

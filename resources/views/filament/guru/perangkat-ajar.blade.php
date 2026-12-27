@@ -1,5 +1,14 @@
 <x-filament-panels::page>
     <div class="space-y-6">
+        @if ($this->kurikulumAktif()->isBerbasisCinta())
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
+                <div class="flex items-center gap-2 font-medium">
+                    <x-filament::icon icon="heroicon-o-heart" class="size-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>Kurikulum Berbasis Cinta (KBC) aktif — AI &amp; perangkat ajar otomatis mengintegrasikan Panca Cinta.</span>
+                </div>
+                <span class="font-mono text-[11px] opacity-80">Kepdirjen Pendis 6077/2025</span>
+            </div>
+        @endif
 
         {{-- BARIS 1: TOOLBAR PILIHAN TAHUN AJARAN, KELAS, MAPEL & TOMBOL GENERATE --}}
         <x-filament::section compact>
@@ -499,9 +508,18 @@
                             x-tooltip.raw="Generate modul ajar lengkap 18 komponen, LKPD, dan rubrik penilaian per Tujuan Pembelajaran."
                         />
                     </div>
-                    <x-filament::badge color="gray">
-                        {{ count($this->modul_ajars) }} dari {{ count($this->master_tp) }} Modul Dibuat
-                    </x-filament::badge>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <x-filament::input.wrapper class="w-auto">
+                            <x-filament::input.select wire:model.live="model_pembelajaran" aria-label="Model Pembelajaran">
+                                @foreach (\App\Services\GeminiKurikulumService::opsiModelPembelajaran() as $kodeModel => $labelModel)
+                                    <option value="{{ $kodeModel }}">{{ $labelModel }}</option>
+                                @endforeach
+                            </x-filament::input.select>
+                        </x-filament::input.wrapper>
+                        <x-filament::badge color="gray">
+                            {{ count($this->modul_ajars) }} dari {{ count($this->master_tp) }} Modul Dibuat
+                        </x-filament::badge>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -751,9 +769,31 @@
                                 <p><strong>Sumber Belajar:</strong> {{ $activeModulData['sarana_prasarana']['sumber_belajar'] ?? '-' }}</p>
                             </x-filament::section>
                             <x-filament::section compact heading="Model & Metode Pembelajaran">
-                                <p><strong>Model:</strong> {{ $activeModulData['model_metode']['model'] ?? '-' }}</p>
-                                <p><strong>Pendekatan:</strong> {{ $activeModulData['model_metode']['pendekatan'] ?? '-' }}</p>
-                                <p><strong>Metode:</strong> {{ $activeModulData['model_metode']['metode'] ?? '-' }}</p>
+                                <div class="space-y-2 text-xs">
+                                    <div>
+                                        <label class="font-semibold text-gray-700 dark:text-gray-300">Model</label>
+                                        <x-filament::input.wrapper class="mt-0.5">
+                                            <x-filament::input type="text" wire:model="editModel" class="!text-xs" />
+                                        </x-filament::input.wrapper>
+                                    </div>
+                                    <div>
+                                        <label class="font-semibold text-gray-700 dark:text-gray-300">Pendekatan</label>
+                                        <x-filament::input.wrapper class="mt-0.5">
+                                            <x-filament::input type="text" wire:model="editPendekatan" class="!text-xs" />
+                                        </x-filament::input.wrapper>
+                                    </div>
+                                    <div>
+                                        <label class="font-semibold text-gray-700 dark:text-gray-300">Metode</label>
+                                        <x-filament::input.wrapper class="mt-0.5">
+                                            <x-filament::input type="text" wire:model="editMetode" class="!text-xs" />
+                                        </x-filament::input.wrapper>
+                                    </div>
+                                    <div class="pt-1">
+                                        <x-filament::button size="xs" wire:click="simpanModelMetodeModul">
+                                            Simpan Model &amp; Metode
+                                        </x-filament::button>
+                                    </div>
+                                </div>
                             </x-filament::section>
                         </div>
 

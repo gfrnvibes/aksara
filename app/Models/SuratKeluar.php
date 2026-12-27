@@ -35,6 +35,7 @@ use Illuminate\Validation\ValidationException;
  * @property string $perihal
  * @property string $tujuan
  * @property string|null $lampiran
+ * @property int $ukuran_font
  * @property string|null $isi Letter body as HTML; may hold placeholders such as {nama_siswa}.
  * @property int|null $siswa_id
  * @property int|null $penanda_tangan_id
@@ -48,7 +49,7 @@ use Illuminate\Validation\ValidationException;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['jenis', 'sifat', 'gunakan_sifat', 'tanda_tangan_kepala_madrasah', 'tanggal', 'perihal', 'tujuan', 'lampiran', 'isi', 'siswa_id', 'penanda_tangan_id'])]
+#[Fillable(['jenis', 'sifat', 'gunakan_sifat', 'tanda_tangan_kepala_madrasah', 'tanggal', 'perihal', 'tujuan', 'lampiran', 'ukuran_font', 'isi', 'siswa_id', 'penanda_tangan_id'])]
 class SuratKeluar extends Model implements ProvidesActivityTitle
 {
     use CatatAktivitas;
@@ -71,6 +72,7 @@ class SuratKeluar extends Model implements ProvidesActivityTitle
             'tanggal' => 'date',
             'tahun' => 'integer',
             'nomor_urut' => 'integer',
+            'ukuran_font' => 'integer',
             'kop_surat_snapshot' => 'array',
         ];
     }

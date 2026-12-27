@@ -2,7 +2,6 @@
 
 namespace App\Filament\Ujian\Resources\Ujians\Pages;
 
-use App\Filament\Resources\Kelas\KelasResource;
 use App\Filament\Ujian\Resources\Ujians\UjianResource;
 use App\Models\Ujian;
 use Filament\Actions\CreateAction;
@@ -17,8 +16,15 @@ class ListUjians extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->label('Buat Ujian Baru'),
+            CreateAction::make()
+                ->label('Buat Ujian Baru')
+                ->visible(fn (): bool => UjianResource::bolehKelolaResmi() || $this->activeTab === 'harian'),
         ];
+    }
+
+    public function getDefaultActiveTab(): string|int|null
+    {
+        return UjianResource::bolehKelolaResmi() ? null : 'harian';
     }
 
     /**
@@ -26,17 +32,19 @@ class ListUjians extends ListRecords
      */
     public function getTabs(): array
     {
-        $tabs = [
-            'semua' => Tab::make('Semua')
-                ->badge(fn (): int => Ujian::query()->count()),
-        ];
-
-        foreach (KelasResource::getTingkatOptions() as $tingkat => $label) {
-            $tabs["kelas_{$tingkat}"] = Tab::make("Kelas {$label}")
-                ->badge(fn (): int => Ujian::query()->where('tingkat', $tingkat)->count())
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('tingkat', $tingkat));
+        if (UjianResource::bolehKelolaResmi()) {
+            return [];
         }
 
-        return $tabs;
+        $base = UjianResource::getEloquentQuery();
+
+        return [
+            'harian' => Tab::make('Tugas / Ulangan Harian')
+                ->badge(fn (): int => (clone $base)->where('kategori', Ujian::KATEGORI_HARIAN)->count())
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('kategori', Ujian::KATEGORI_HARIAN)),
+            'resmi' => Tab::make('Ujian Resmi')
+                ->badge(fn (): int => (clone $base)->where('kategori', Ujian::KATEGORI_RESMI)->count())
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('kategori', Ujian::KATEGORI_RESMI)),
+        ];
     }
 }

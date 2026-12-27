@@ -36,6 +36,10 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Exams put together from the question bank and printed on paper. Same access as the bank ({@see AksesGuruAtauIzin}).
@@ -54,11 +58,81 @@ class UjianResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Ujian';
 
+    public static function getNavigationLabel(): string
+    {
+        return static::bolehKelolaResmi() ? 'Ujian' : 'Tugas / Ujian';
+    }
+
     public const string PETUNJUK = "1. Berdoalah sebelum mengerjakan soal.\n2. Tulis nama, kelas, dan nomor peserta pada lembar jawaban.\n3. Bacalah setiap soal dengan teliti sebelum menjawab.\n4. Kerjakan soal yang dianggap mudah terlebih dahulu.\n5. Periksa kembali jawaban sebelum diserahkan kepada pengawas.";
 
     protected static function izin(): string
     {
         return 'Ujian';
+    }
+
+    public static function bolehKelolaResmi(): bool
+    {
+        $user = static::pengguna();
+
+        return static::adalahSuperAdmin($user) || ($user?->can('Create:Ujian') ?? false);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        $user = static::pengguna();
+
+        if (static::bolehKelolaResmi()) {
+            return parent::getEloquentQuery();
+        }
+
+        $pasangan = static::pembagianGuru($user)
+            ->join('kelas', 'kelas.id', '=', 'pembagian_mengajars.kelas_id')
+            ->toBase()
+            ->distinct()
+            ->get(['pembagian_mengajars.mata_pelajaran_id', 'kelas.tingkat']);
+
+        return parent::getEloquentQuery()
+            ->where(function (Builder $query) use ($user, $pasangan): void {
+                $query->where('user_id', $user !== null ? $user->id : 0);
+
+                foreach ($pasangan as $p) {
+                    $query->orWhere(fn (Builder $sub) => $sub
+                        ->where('mata_pelajaran_id', (int) $p->mata_pelajaran_id)
+                        ->where('tingkat', (int) $p->tingkat));
+                }
+            });
+    }
+
+    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
+    {
+        $user = static::pengguna();
+        $actionName = $action instanceof UnitEnum ? $action->name : $action;
+
+        if ($user === null) {
+            return Response::deny();
+        }
+
+        if (static::bolehKelolaResmi()) {
+            return Response::allow();
+        }
+
+        $guru = static::guruAktif($user);
+        $milikSendiri = $record !== null && $record->getAttribute('user_id') === $user->id;
+        $ujianResmiGuru = $record instanceof Ujian
+            && $record->isResmi()
+            && static::getEloquentQuery()->whereKey($record->getKey())->exists();
+
+        $boleh = match ($actionName) {
+            'viewAny' => $guru,
+            'view' => $guru && ($record === null || static::getEloquentQuery()->whereKey($record->getKey())->exists()),
+            'create' => $guru && static::pilihanMapel() !== [],
+            'update' => $guru && ($ujianResmiGuru || $milikSendiri),
+            'delete' => $guru && $record instanceof Ujian && ! $record->isResmi() && $milikSendiri,
+            'deleteAny' => $guru,
+            default => false,
+        };
+
+        return $boleh ? Response::allow() : Response::deny();
     }
 
     public static function form(Schema $schema): Schema
@@ -73,28 +147,39 @@ class UjianResource extends Resource
                         TextInput::make('nama')
                             ->label('Nama Ujian')
                             ->datalist(['Penilaian Tengah Semester', 'Penilaian Akhir Semester', 'Penilaian Akhir Tahun', 'Asesmen Sumatif Akhir Semester', 'Ulangan Harian'])
+                            ->disabled(fn (?Ujian $record): bool => $record !== null && $record->isResmi() && ! static::bolehKelolaResmi())
                             ->required()
                             ->maxLength(255)
                             ->columnSpan(2),
+                        Select::make('kategori')
+                            ->label('Kategori')
+                            ->options(Ujian::opsiKategori())
+                            ->default(Ujian::KATEGORI_RESMI)
+                            ->visible(fn (): bool => static::bolehKelolaResmi())
+                            ->required(),
                         Select::make('tahun_ajaran_id')
                             ->label('Tahun Ajaran')
                             ->options(fn (): array => TahunAjaran::query()->orderByDesc('nama')->pluck('nama', 'id')->all())
                             ->default(fn (): ?int => TahunAjaran::query()->where('is_aktif', true)->value('id'))
+                            ->disabled(fn (?Ujian $record): bool => $record !== null && $record->isResmi() && ! static::bolehKelolaResmi())
                             ->required(),
                         Select::make('mata_pelajaran_id')
                             ->label('Mata Pelajaran')
                             ->options(static::pilihanMapel(...))
                             ->searchable()
                             ->live()
+                            ->disabled(fn (?Ujian $record): bool => $record !== null && $record->isResmi() && ! static::bolehKelolaResmi())
                             ->required(),
                         Select::make('tingkat')
                             ->label('Kelas')
                             ->options(KelasResource::getTingkatOptions())
                             ->live()
+                            ->disabled(fn (?Ujian $record): bool => $record !== null && $record->isResmi() && ! static::bolehKelolaResmi())
                             ->required(),
                         Select::make('semester')
                             ->options(Semester::class)
                             ->default(fn (): Semester => Semester::berdasarkanTanggal(now()))
+                            ->disabled(fn (?Ujian $record): bool => $record !== null && $record->isResmi() && ! static::bolehKelolaResmi())
                             ->required(),
                     ]),
                 Section::make('Langkah 2 · Pengaturan, Jadwal & Petunjuk')
@@ -285,6 +370,7 @@ class UjianResource extends Resource
             ->defaultGroup('nama')
             ->groups(['nama', 'tingkat'])
             ->modifyQueryUsing(fn ($query) => $query
+                ->when(static::bolehKelolaResmi(), fn ($q) => $q->where('kategori', Ujian::KATEGORI_RESMI))
                 ->with(['mataPelajaran', 'tahunAjaran'])
                 ->withCount([
                     'butir',

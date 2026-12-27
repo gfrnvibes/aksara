@@ -37,6 +37,26 @@
         .jadwal-temuan li.info { border-color: var(--success-500); background: var(--success-50); color: var(--success-800); }
         .jadwal-judul { font-size: 0.875rem; font-weight: 600; color: var(--gray-700); margin-bottom: 0.5rem; }
         .jadwal-bantuan { font-size: 0.75rem; color: var(--gray-500); }
+
+        .dark .jadwal-wrap { border-color: rgba(255, 255, 255, 0.12); background: var(--gray-900); }
+        .dark .jadwal-grid th, .dark .jadwal-grid td,
+        .dark .jadwal-legenda th, .dark .jadwal-legenda td { border-color: rgba(255, 255, 255, 0.1); color: #e4e4e7; }
+        .dark .jadwal-grid thead th,
+        .dark .jadwal-legenda thead th,
+        .dark .jadwal-legenda tfoot td { background: rgba(255, 255, 255, 0.05); color: #f4f4f5; }
+        .dark .jadwal-grid .jadwal-hari { border-left-color: rgba(255, 255, 255, 0.25); }
+        .dark .jadwal-grid .jadwal-waktu { background: rgba(255, 255, 255, 0.04); color: #a1a1aa; }
+        .dark .jadwal-grid .jadwal-waktu b { color: #f4f4f5; }
+        .dark .jadwal-grid .jadwal-jeda { background: rgba(255, 255, 255, 0.06); color: #a1a1aa; }
+        .dark .jadwal-grid .jadwal-kosong-hari { background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.03) 4px, transparent 4px, transparent 8px); }
+        .dark .jadwal-sel.jadwal-sel-kosong { color: #71717a; }
+        .dark .jadwal-legenda td.kode { color: #111827; }
+        .dark .jadwal-temuan li { border-left-color: rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.05); color: #e4e4e7; }
+        .dark .jadwal-temuan li.galat { border-color: #ef4444; background: rgba(239, 68, 68, 0.14); color: #fca5a5; }
+        .dark .jadwal-temuan li.peringatan { border-color: #f59e0b; background: rgba(245, 158, 11, 0.14); color: #fcd34d; }
+        .dark .jadwal-temuan li.info { border-color: #10b981; background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+        .dark .jadwal-judul { color: #f4f4f5; }
+        .dark .jadwal-bantuan { color: #a1a1aa; }
     </style>
 
     @if ($tampilan->pola->kosong())

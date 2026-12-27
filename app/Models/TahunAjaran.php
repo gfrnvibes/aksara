@@ -21,6 +21,8 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $nama
  * @property Kurikulum $kurikulum
+ * @property int $bobot_sumatif
+ * @property int $bobot_sas
  * @property bool $is_aktif
  * @property string|null $kepala_madrasah
  * @property string|null $nip_kepala_madrasah
@@ -29,7 +31,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['nama', 'kurikulum', 'is_aktif', 'kepala_madrasah', 'nip_kepala_madrasah', 'ppdb_dibuka', 'ppdb_ditutup'])]
+#[Fillable(['nama', 'kurikulum', 'bobot_sumatif', 'bobot_sas', 'is_aktif', 'kepala_madrasah', 'nip_kepala_madrasah', 'ppdb_dibuka', 'ppdb_ditutup'])]
 class TahunAjaran extends Model implements ProvidesActivityTitle, TerlindungDariHapus
 {
     use CatatAktivitas;
@@ -48,6 +50,8 @@ class TahunAjaran extends Model implements ProvidesActivityTitle, TerlindungDari
     {
         return [
             'kurikulum' => Kurikulum::class,
+            'bobot_sumatif' => 'integer',
+            'bobot_sas' => 'integer',
             'is_aktif' => 'boolean',
             'ppdb_dibuka' => 'date',
             'ppdb_ditutup' => 'date',
@@ -121,6 +125,11 @@ class TahunAjaran extends Model implements ProvidesActivityTitle, TerlindungDari
         $kurikulum = $tahunAjaranId === null ? null : static::query()->whereKey($tahunAjaranId)->value('kurikulum');
 
         return ($kurikulum instanceof Kurikulum ? $kurikulum : Kurikulum::tryFrom((string) $kurikulum) ?? Kurikulum::bawaan())->skema();
+    }
+
+    public function isBerbasisCinta(): bool
+    {
+        return $this->kurikulum->isBerbasisCinta();
     }
 
     /**

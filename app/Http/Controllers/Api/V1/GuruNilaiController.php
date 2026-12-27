@@ -2,20 +2,24 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\JenisPenilaian;
 use App\Enums\KeputusanKenaikan;
 use App\Enums\Semester;
 use App\Filament\Resources\Kelas\KelasResource;
 use App\Filament\Resources\Rapors\Schemas\RaporForm;
 use App\Http\Controllers\Controller;
+use App\Models\DetailNilaiSiswa;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\NilaiRapor;
 use App\Models\PembagianMengajar;
+use App\Models\PenilaianMapel;
 use App\Models\Rapor;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
 use App\Models\User;
 use App\Services\CapaianKompetensi\PenyusunCapaianKompetensi;
+use App\Services\Kurikulum\KalkulatorNilaiMerdeka;
 use App\Services\Leger\SusunLeger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -100,19 +104,63 @@ class GuruNilaiController extends Controller
         $kkmTersimpan = $daftarRapor->flatMap(fn (Rapor $r) => $r->nilaiRapor)->pluck('kkm')->first();
         $kkmDefault = $kkmTersimpan ?? MataPelajaran::query()->whereKey((int) $data['mata_pelajaran_id'])->value('kkm') ?? 75;
 
-        $siswa = $daftarSiswa->map(function (Siswa $s) use ($daftarRapor): array {
+        $pakaiSumatifSas = $skema->pakaiSumatifSas();
+        $kalkulasi = $pakaiSumatifSas
+            ? app(KalkulatorNilaiMerdeka::class)->hitungUntukKelas((int) $data['tahun_ajaran_id'], $semester, $kelas->id, (int) $data['mata_pelajaran_id'], $daftarSiswa)
+            : [];
+
+        $sumatifList = [];
+        $sasData = ['materi' => '', 'nilai' => []];
+
+        if ($pakaiSumatifSas) {
+            $penilaian = PenilaianMapel::query()
+                ->where('tahun_ajaran_id', (int) $data['tahun_ajaran_id'])
+                ->where('semester', $semester)
+                ->where('kelas_id', $kelas->id)
+                ->where('mata_pelajaran_id', (int) $data['mata_pelajaran_id'])
+                ->with('detailNilai')
+                ->get();
+
+            $sumatifByNomor = $penilaian->where('jenis', JenisPenilaian::Sumatif)->keyBy('nomor');
+            for ($i = 1; $i <= PenilaianMapel::MAX_SUMATIF; $i++) {
+                /** @var PenilaianMapel|null $item */
+                $item = $sumatifByNomor->get($i);
+                $sumatifList[] = [
+                    'nomor' => $i,
+                    'materi' => $item->materi ?? '',
+                    'kktp' => $item->kktp ?? (int) $kkmDefault,
+                    'nilai' => $item
+                        ? $item->detailNilai->mapWithKeys(fn (DetailNilaiSiswa $d): array => [(string) $d->siswa_id => $d->nilai])->all()
+                        : (object) [],
+                ];
+            }
+
+            /** @var PenilaianMapel|null $sasItem */
+            $sasItem = $penilaian->where('jenis', JenisPenilaian::Sas)->where('nomor', 1)->first();
+            $sasData = [
+                'materi' => $sasItem->materi ?? '',
+                'nilai' => $sasItem
+                    ? $sasItem->detailNilai->mapWithKeys(fn (DetailNilaiSiswa $d): array => [(string) $d->siswa_id => $d->nilai])->all()
+                    : (object) [],
+            ];
+        }
+
+        $siswa = $daftarSiswa->map(function (Siswa $s) use ($daftarRapor, $kalkulasi): array {
             /** @var Rapor|null $rapor */
             $rapor = $daftarRapor->get($s->id);
             $nilai = $rapor?->nilaiRapor->first();
+            $ringkas = $kalkulasi[$s->id] ?? ['rata_sumatif' => null, 'nilai_sas' => null, 'nilai_akhir' => null];
 
             return [
                 'siswa_id' => $s->id,
                 'nis' => $s->nis,
                 'nama' => $s->nama_lengkap,
                 'terkunci' => $rapor?->trashed() ?? false,
+                'rata_sumatif' => $ringkas['rata_sumatif'],
+                'nilai_sas' => $ringkas['nilai_sas'],
                 'nilai_pengetahuan' => $nilai?->nilai_pengetahuan,
                 'nilai_keterampilan' => $nilai?->nilai_keterampilan,
-                'nilai_akhir' => $nilai?->nilai_akhir,
+                'nilai_akhir' => $nilai->nilai_akhir ?? $ringkas['nilai_akhir'],
                 'sikap' => $nilai?->sikap,
                 'capaian_kompetensi' => $nilai?->capaian_kompetensi,
             ];
@@ -128,7 +176,10 @@ class GuruNilaiController extends Controller
             'kolom_nilai' => $kolomNilai,
             'pakai_predikat' => $skema->pakaiPredikat(),
             'pakai_capaian' => $skema->pakaiCapaianKompetensi(),
+            'pakai_sumatif_sas' => $pakaiSumatifSas,
             'predikat_sikap' => array_keys(RaporForm::PREDIKAT_SIKAP),
+            'sumatif' => $sumatifList,
+            'sas' => $sasData,
             'siswa' => $siswa,
         ]);
     }
@@ -200,7 +251,17 @@ class GuruNilaiController extends Controller
             'semester' => $semester->getLabel(),
         ];
 
-        $hasil = $penyusun->susun($daftarNilai, $konteks, $data['materi'] ?? null);
+        $materiInput = filled($data['materi'] ?? null) ? trim((string) $data['materi']) : null;
+        if ($materiInput === null && $skema->pakaiSumatifSas()) {
+            $materiInput = app(KalkulatorNilaiMerdeka::class)->ringkasanMateri(
+                (int) $data['tahun_ajaran_id'],
+                $semester,
+                (int) $data['kelas_id'],
+                (int) $data['mata_pelajaran_id'],
+            );
+        }
+
+        $hasil = $penyusun->susun($daftarNilai, $konteks, $materiInput);
 
         return response()->json([
             'sumber' => $hasil['sumber'],
@@ -227,6 +288,14 @@ class GuruNilaiController extends Controller
             'baris.*.nilai_akhir' => ['nullable', 'integer', 'between:0,100'],
             'baris.*.sikap' => ['nullable', 'string', 'max:20'],
             'baris.*.capaian_kompetensi' => ['nullable', 'string', 'max:2000'],
+            'sumatif' => ['nullable', 'array'],
+            'sumatif.*.nomor' => ['required_with:sumatif', 'integer', 'between:1,15'],
+            'sumatif.*.materi' => ['nullable', 'string', 'max:1000'],
+            'sumatif.*.kktp' => ['nullable', 'integer', 'between:0,100'],
+            'sumatif.*.nilai' => ['nullable', 'array'],
+            'sas' => ['nullable', 'array'],
+            'sas.materi' => ['nullable', 'string', 'max:1000'],
+            'sas.nilai' => ['nullable', 'array'],
         ]);
 
         $diizinkan = PembagianMengajar::query()
@@ -242,12 +311,103 @@ class GuruNilaiController extends Controller
         $kkm = (int) $data['kkm'];
         $kolomSkor = array_keys($skema->kolomNilai());
 
-        DB::transaction(function () use ($data, $kelas, $semester, $kkm, $kolomSkor): void {
+        DB::transaction(function () use ($data, $kelas, $semester, $kkm, $kolomSkor, $skema): void {
+            $siswaIds = array_map(fn (array $r): int => (int) $r['siswa_id'], $data['baris']);
+
+            if ($skema->pakaiSumatifSas()) {
+                foreach ($data['sumatif'] ?? [] as $slot) {
+                    $nomor = (int) $slot['nomor'];
+                    $materi = filled($slot['materi'] ?? null) ? trim((string) $slot['materi']) : null;
+                    $kktp = isset($slot['kktp']) && $slot['kktp'] !== '' ? (int) $slot['kktp'] : $kkm;
+                    $nilaiMap = is_array($slot['nilai'] ?? null) ? $slot['nilai'] : [];
+                    $adaNilai = collect($nilaiMap)->contains(fn ($v): bool => $v !== null && $v !== '');
+
+                    if ($materi === null && ! $adaNilai) {
+                        continue;
+                    }
+
+                    $penilaian = PenilaianMapel::query()->updateOrCreate(
+                        [
+                            'tahun_ajaran_id' => (int) $data['tahun_ajaran_id'],
+                            'semester' => $semester,
+                            'kelas_id' => $kelas->id,
+                            'mata_pelajaran_id' => (int) $data['mata_pelajaran_id'],
+                            'jenis' => JenisPenilaian::Sumatif,
+                            'nomor' => $nomor,
+                        ],
+                        [
+                            'materi' => $materi,
+                            'kktp' => $kktp,
+                        ],
+                    );
+
+                    foreach ($siswaIds as $sid) {
+                        $val = $nilaiMap[(string) $sid] ?? $nilaiMap[$sid] ?? null;
+                        if ($val === null || $val === '') {
+                            DetailNilaiSiswa::query()
+                                ->where('penilaian_mapel_id', $penilaian->id)
+                                ->where('siswa_id', $sid)
+                                ->delete();
+                        } else {
+                            DetailNilaiSiswa::query()->updateOrCreate(
+                                ['penilaian_mapel_id' => $penilaian->id, 'siswa_id' => $sid],
+                                ['nilai' => max(0, min(100, (int) $val))],
+                            );
+                        }
+                    }
+                }
+
+                if (isset($data['sas']) && is_array($data['sas'])) {
+                    $sasMateri = filled($data['sas']['materi'] ?? null) ? trim((string) $data['sas']['materi']) : null;
+                    $sasNilaiMap = is_array($data['sas']['nilai'] ?? null) ? $data['sas']['nilai'] : [];
+                    $adaSas = collect($sasNilaiMap)->contains(fn ($v): bool => $v !== null && $v !== '');
+
+                    if ($sasMateri !== null || $adaSas) {
+                        $penilaianSas = PenilaianMapel::query()->updateOrCreate(
+                            [
+                                'tahun_ajaran_id' => (int) $data['tahun_ajaran_id'],
+                                'semester' => $semester,
+                                'kelas_id' => $kelas->id,
+                                'mata_pelajaran_id' => (int) $data['mata_pelajaran_id'],
+                                'jenis' => JenisPenilaian::Sas,
+                                'nomor' => 1,
+                            ],
+                            [
+                                'materi' => $sasMateri,
+                                'kktp' => null,
+                            ],
+                        );
+
+                        foreach ($siswaIds as $sid) {
+                            $val = $sasNilaiMap[(string) $sid] ?? $sasNilaiMap[$sid] ?? null;
+                            if ($val === null || $val === '') {
+                                DetailNilaiSiswa::query()
+                                    ->where('penilaian_mapel_id', $penilaianSas->id)
+                                    ->where('siswa_id', $sid)
+                                    ->delete();
+                            } else {
+                                DetailNilaiSiswa::query()->updateOrCreate(
+                                    ['penilaian_mapel_id' => $penilaianSas->id, 'siswa_id' => $sid],
+                                    ['nilai' => max(0, min(100, (int) $val))],
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+
+            $kalkulasi = $skema->pakaiSumatifSas()
+                ? app(KalkulatorNilaiMerdeka::class)->hitungUntukKelas((int) $data['tahun_ajaran_id'], $semester, $kelas->id, (int) $data['mata_pelajaran_id'], $siswaIds)
+                : [];
+
             foreach ($data['baris'] as $row) {
                 $siswaId = (int) $row['siswa_id'];
                 $nilai = [];
                 foreach ($kolomSkor as $kolom) {
                     $nilai[$kolom] = isset($row[$kolom]) && $row[$kolom] !== '' ? (int) $row[$kolom] : null;
+                }
+                if ($skema->pakaiSumatifSas() && isset($kalkulasi[$siswaId]['nilai_akhir'])) {
+                    $nilai['nilai_akhir'] = $kalkulasi[$siswaId]['nilai_akhir'];
                 }
                 if (array_key_exists('sikap', $row)) {
                     $nilai['sikap'] = filled($row['sikap']) ? (string) $row['sikap'] : null;

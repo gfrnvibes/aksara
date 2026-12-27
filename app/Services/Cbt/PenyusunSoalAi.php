@@ -55,8 +55,14 @@ class PenyusunSoalAi
         $jenis = $kisi['jenis'];
         $jumlah = max(1, min(static::JUMLAH_MAKS, $kisi['jumlah']));
 
+        $instruksi = static::INSTRUKSI;
+        $kurikulumLower = strtolower($kisi['kurikulum']);
+        if (str_contains($kurikulumLower, 'cinta') || str_contains($kurikulumLower, 'kbc')) {
+            $instruksi .= "\n- Karena kurikulum aktif adalah Kurikulum Berbasis Cinta (KBC), upayakan stimulus/konteks soal yang relevan menyentuh nilai Panca Cinta (cinta Allah & Rasul, empati & anti-perundungan, cinta ilmu, kepedulian lingkungan, atau cinta tanah air) secara natural.";
+        }
+
         $teks = $this->klien->hasilkan(
-            static::INSTRUKSI,
+            $instruksi,
             (string) json_encode([
                 'konteks' => ['jenjang' => 'Madrasah Tsanawiyah', 'kurikulum' => $kisi['kurikulum'], 'mata_pelajaran' => $kisi['mata_pelajaran'], 'kelas' => $kisi['kelas']],
                 'jenis' => $jenis->value,

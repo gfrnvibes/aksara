@@ -4,10 +4,12 @@ use App\Enums\JenisOrangTua;
 use App\Enums\StatusPpdb;
 use App\Filament\Resources\Ppdbs\Pages\ListPpdbs;
 use App\Models\Kelas;
+use App\Models\KopSurat;
 use App\Models\Ppdb;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
 use App\Models\User;
+use App\Services\Surat\PengaturanKop;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -112,4 +114,61 @@ it('keeps registrations away from users without permission', function () {
     actingAs(User::factory()->create());
 
     Livewire::test(ListPpdbs::class)->assertForbidden();
+});
+
+it('downloads PDF and Word SPMB registration templates with KOP Surat from admin and public pages', function () {
+    actingAs(userWithPermissions(['ViewAny:Ppdb']));
+
+    KopSurat::query()->create([
+        'nama' => 'Kop Utama',
+        'konfigurasi' => [
+            ...PengaturanKop::bawaan(),
+            'instansi' => 'YAYASAN PENDIDIKAN AKSARA',
+            'nama' => 'MTS CONTOH KOP SURAT',
+            'wilayah' => 'Garut - Jawa Barat',
+        ],
+    ]);
+    PengaturanKop::terapkan(KopSurat::query()->firstOrFail(), ['surat_keluar']);
+
+    Livewire::test(ListPpdbs::class)
+        ->callAction('unduhFormulirPdf')
+        ->assertFileDownloaded('formulir-pendaftaran-spmb-20272028.pdf');
+
+    Livewire::test(ListPpdbs::class)
+        ->callAction('unduhFormulirWord')
+        ->assertFileDownloaded('formulir-pendaftaran-spmb-20272028.docx');
+
+    $pdfResponse = $this->get(route('ppdb.formulir.pdf'))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+    expect($pdfResponse->getContent())->toStartWith('%PDF');
+
+    $wordResponse = $this->get(route('ppdb.formulir.word'))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+
+    $tmpDocx = tempnam(sys_get_temp_dir(), 'test-spmb-docx-');
+    file_put_contents($tmpDocx, $wordResponse->getContent());
+    $zip = new ZipArchive;
+    expect($zip->open($tmpDocx))->toBeTrue();
+    $xml = $zip->getFromName('word/document.xml');
+    $zip->close();
+    @unlink($tmpDocx);
+
+    expect($xml)->toContain('MTS CONTOH KOP SURAT')
+        ->and($xml)->toContain('YAYASAN PENDIDIKAN AKSARA')
+        ->and($xml)->toContain('FORMULIR PENDAFTARAN PESERTA DIDIK BARU (SPMB)')
+        ->and($xml)->not->toContain('Pas Foto')
+        ->and($xml)->not->toContain('KELENGKAPAN BERKAS PERSYARATAN');
+
+    $html = view('cetak.formulir-spmb', [
+        'kop' => PengaturanKop::untuk('surat_keluar'),
+        'tahunAjaran' => $this->tahunAjaran,
+        'tempat' => 'Cisurupan',
+    ])->render();
+
+    expect($html)->toContain('MTS CONTOH KOP SURAT')
+        ->and($html)->toContain('YAYASAN PENDIDIKAN AKSARA')
+        ->and($html)->not->toContain('Pas Foto')
+        ->and($html)->not->toContain('KELENGKAPAN BERKAS PERSYARATAN');
 });

@@ -8,8 +8,10 @@ use App\Models\Ppdb;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
 use App\Services\Arsip\SimpanBerkasArsip;
+use App\Services\Ppdb\PembuatTemplateFormulirSpmb;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -83,6 +85,22 @@ class PpdbController extends Controller
             'status' => $ppdb->status->getLabel(),
             'warna' => $ppdb->status->getColor(),
             'pesan' => $ppdb->status->pesanUntukPendaftar(),
+        ]);
+    }
+
+    public function unduhFormulirPdf(PembuatTemplateFormulirSpmb $pembuat): Response
+    {
+        return response($pembuat->pdf(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$pembuat->namaFile('pdf').'"',
+        ]);
+    }
+
+    public function unduhFormulirWord(PembuatTemplateFormulirSpmb $pembuat): Response
+    {
+        return response($pembuat->docx(), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'Content-Disposition' => 'attachment; filename="'.$pembuat->namaFile('docx').'"',
         ]);
     }
 }

@@ -50,6 +50,11 @@ final class SkemaK13 implements SkemaPenilaian
         return true;
     }
 
+    public function pakaiSumatifSas(): bool
+    {
+        return false;
+    }
+
     public function nilaiUntukRataRata(NilaiRapor $nilaiRapor): array
     {
         return array_values(array_filter([$nilaiRapor->nilai_pengetahuan, $nilaiRapor->nilai_keterampilan], is_int(...)));

@@ -159,8 +159,16 @@ class SuratKeluarForm
                 TextInput::make('lampiran')
                     ->placeholder('-')
                     ->live(onBlur: true)
-                    ->maxLength(255)
-                    ->columnSpan(fn (Get $get): int|string => $get('gunakan_sifat') ? 1 : 'full'),
+                    ->maxLength(255),
+                TextInput::make('ukuran_font')
+                    ->label('Ukuran Font')
+                    ->numeric()
+                    ->minValue(8)
+                    ->maxValue(20)
+                    ->default(12)
+                    ->suffix('pt')
+                    ->live(onBlur: true)
+                    ->required(),
                 TextInput::make('perihal')
                     ->live(onBlur: true)
                     ->required()
@@ -292,6 +300,8 @@ class SuratKeluarForm
         $surat->perihal = (string) $get('perihal');
         $surat->tujuan = (string) $get('tujuan');
         $surat->lampiran = $get('lampiran');
+        $ukuranFont = (int) ($get('ukuran_font') ?: 12);
+        $surat->ukuran_font = max(8, min(20, $ukuranFont));
         $surat->isi = $get('isi');
         $surat->nomor = $record->nomor ?? app(PenomoranSurat::class)->pratinjauNomor($jenis, $tanggal);
 

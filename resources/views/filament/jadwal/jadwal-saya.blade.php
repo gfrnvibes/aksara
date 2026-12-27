@@ -18,6 +18,14 @@
         .jadwal-saya-jam { font-family: var(--font-mono); font-size: 0.75rem; color: var(--gray-500); min-width: 6.5rem; }
         .jadwal-saya-jam b { display: block; color: var(--gray-700); }
         .jadwal-saya-libur { padding: 0.75rem; color: var(--gray-400); font-size: 0.875rem; font-style: italic; }
+
+        .dark .jadwal-saya-hari { border-color: rgba(255, 255, 255, 0.1); background: var(--gray-900); }
+        .dark .jadwal-saya-hari h3 { background: rgba(255, 255, 255, 0.05); border-bottom-color: rgba(255, 255, 255, 0.1); color: #f4f4f5; }
+        .dark .jadwal-saya-hari.hari-ini h3 { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+        .dark .jadwal-saya-hari li { border-bottom-color: rgba(255, 255, 255, 0.08); color: #e4e4e7; }
+        .dark .jadwal-saya-jam { color: #a1a1aa; }
+        .dark .jadwal-saya-jam b { color: #f4f4f5; }
+        .dark .jadwal-saya-libur { color: #71717a; }
     </style>
 
     @if ($jadwal === null)

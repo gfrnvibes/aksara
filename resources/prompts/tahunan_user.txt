@@ -17,6 +17,9 @@ PARAMETER INPUT:
   "kalender_pendidikan": {{json_kalender_atau_kosong_untuk_otomatis}}
 }
 
+KONTEKS KURIKULUM AKTIF:
+{{konteks_kurikulum}}
+
 STRUKTUR JSON OUTPUT WAJIB (TANPA `jadwal_prosem`, WAJIB LENGKAP SEM 1 & SEM 2):
 {
   "analisis_minggu_efektif": {

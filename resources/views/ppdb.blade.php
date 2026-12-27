@@ -71,6 +71,16 @@
                     Belum ada periode pendaftaran yang dibuka. Anda tetap dapat mengecek status pendaftaran di bawah.
                 @endif
             </p>
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-3" data-muncul style="--jeda: .3s">
+                <a href="{{ route('ppdb.formulir.pdf') }}" class="inline-flex items-center gap-2 rounded-full border border-garis bg-white px-4 py-2 text-sm font-medium text-tinta transition hover:border-hutan hover:text-hutan">
+                    <x-heroicon-o-document-arrow-down class="size-4" />
+                    Unduh Formulir PDF
+                </a>
+                <a href="{{ route('ppdb.formulir.word') }}" class="inline-flex items-center gap-2 rounded-full border border-garis bg-white px-4 py-2 text-sm font-medium text-tinta transition hover:border-hutan hover:text-hutan">
+                    <x-heroicon-o-document-text class="size-4" />
+                    Unduh Formulir Word
+                </a>
+            </div>
         </div>
 
         <div class="relative grid border-t border-garis bg-kertas/80 backdrop-blur-sm sm:grid-cols-2 lg:grid-cols-4">

@@ -45,9 +45,9 @@ class AlurKerjaUjian extends Widget
             ],
             [
                 'nomor' => 'Langkah 3',
-                'judul' => 'Pelaksanaan & Input Nilai',
-                'keterangan' => 'Panitia mencetak Kartu & Denah Ruang sekali per kegiatan; guru input atau scan nilai di menu Nilai.',
-                'aksi_label' => 'Kartu & Denah',
+                'judul' => 'Administrasi, Pelaksanaan & Laporan',
+                'keterangan' => 'Kelola Kartu, Denah, Jadwal Pengawas, Berita Acara, Input Nilai, hingga Laporan Pelaksanaan Ujian.',
+                'aksi_label' => 'Perangkat & Denah',
                 'aksi_url' => KegiatanUjianResource::getUrl(),
                 'sekunder_label' => 'Input Nilai',
                 'sekunder_url' => UjianResource::getUrl(),

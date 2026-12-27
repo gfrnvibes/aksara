@@ -46,6 +46,11 @@ final class SkemaMerdeka implements SkemaPenilaian
         return false;
     }
 
+    public function pakaiSumatifSas(): bool
+    {
+        return true;
+    }
+
     public function nilaiUntukRataRata(NilaiRapor $nilaiRapor): array
     {
         return $nilaiRapor->nilai_akhir === null ? [] : [$nilaiRapor->nilai_akhir];

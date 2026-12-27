@@ -67,6 +67,11 @@ interface SkemaPenilaian
     public function fase(int $tingkat): ?string;
 
     /**
+     * Whether subject grading uses Sumatif (SUM 1..15) + SAS components.
+     */
+    public function pakaiSumatifSas(): bool;
+
+    /**
      * The heading of a subject group on the printed report card.
      */
     public function labelKelompok(KelompokMapel $kelompok): string;

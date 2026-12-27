@@ -47,6 +47,10 @@ use Illuminate\Support\Carbon;
     'ketua_panitia_id',
     'kop_surat_id',
     'catatan_kartu',
+    'program_kerja',
+    'tata_tertib_peserta',
+    'tata_tertib_pengawas',
+    'evaluasi_pelaksanaan',
     'user_id',
 ])]
 class KegiatanUjian extends Model implements ProvidesActivityTitle
@@ -108,6 +112,64 @@ class KegiatanUjian extends Model implements ProvidesActivityTitle
     public function penempatan(): HasMany
     {
         return $this->hasMany(PenempatanUjian::class);
+    }
+
+    /**
+     * @return HasMany<PanitiaUjian, $this>
+     */
+    public function panitia(): HasMany
+    {
+        return $this->hasMany(PanitiaUjian::class)->orderBy('urutan')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<JadwalUjian, $this>
+     */
+    public function jadwalUjian(): HasMany
+    {
+        return $this->hasMany(JadwalUjian::class)->orderBy('tanggal')->orderBy('jam_mulai')->orderBy('urutan');
+    }
+
+    /**
+     * @return HasMany<BukuTamuUjian, $this>
+     */
+    public function bukuTamu(): HasMany
+    {
+        return $this->hasMany(BukuTamuUjian::class)->orderBy('tanggal')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<Ujian, $this>
+     */
+    public function ujian(): HasMany
+    {
+        return $this->hasMany(Ujian::class);
+    }
+
+    public static function tataTertibPesertaBawaan(): string
+    {
+        return implode("\n", [
+            '1. Peserta wajib hadir di ruang ujian paling lambat 15 menit sebelum ujian dimulai.',
+            '2. Peserta wajib mengenakan seragam madrasah yang rapi dan membawa kartu peserta ujian.',
+            '3. Tas, buku, catatan, serta alat komunikasi (HP/smartwatch) wajib dikumpulkan di bagian depan ruang ujian.',
+            '4. Peserta menempati kursi sesuai nomor peserta dan denah tempat duduk yang telah ditetapkan.',
+            '5. Peserta dilarang bekerja sama, menyontek, atau mengganggu ketertiban selama ujian berlangsung.',
+            '6. Peserta yang memerlukan penjelasan teknis dapat mengangkat tangan dan bertanya kepada pengawas ruang.',
+            '7. Peserta baru diperbolehkan meninggalkan ruang setelah waktu ujian berakhir atau atas izin pengawas.',
+        ]);
+    }
+
+    public static function tataTertibPengawasBawaan(): string
+    {
+        return implode("\n", [
+            '1. Pengawas hadir di ruang panitia 20 menit sebelum ujian dimulai untuk mengambil naskah soal dan lembar jawaban.',
+            '2. Pengawas memeriksa kesiapan ruang, kebersihan, serta kesesuaian tempat duduk peserta dengan denah.',
+            '3. Pengawas membacakan tata tertib peserta dan memastikan keutuhan sampul soal sebelum dibagikan.',
+            '4. Pengawas mengedarkan daftar hadir peserta dan memeriksa kesesuaian kartu peserta ujian.',
+            '5. Pengawas menjaga ketertiban, kejujuran, dan kelancaran pelaksanaan ujian di ruang masing-masing.',
+            '6. Pengawas mengisi dan menandatangani Berita Acara Pelaksanaan Ujian setelah waktu ujian berakhir.',
+            '7. Pengawas menyerahkan kembali lembar jawaban, daftar hadir, dan berita acara kepada panitia ujian.',
+        ]);
     }
 
     public function activityTitle(): ?string

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\BukuPerpustakaan;
 use App\Models\Ekstrakurikuler;
 use App\Models\MataPelajaran;
 
@@ -29,4 +30,15 @@ it('shows contact details only when the madrasah has filled them in', function (
     get(route('home'))
         ->assertSeeText('(0262) 123456')
         ->assertSee('https://wa.me/6281234567890', escape: false);
+});
+
+it('shows the quick access section to the digital library with active book count', function () {
+    BukuPerpustakaan::query()->create(['judul' => 'Buku Aktif 1', 'kategori' => 'pai', 'file_pdf' => 'perpustakaan/1.pdf', 'is_aktif' => true]);
+    BukuPerpustakaan::query()->create(['judul' => 'Buku Aktif 2', 'kategori' => 'umum', 'file_pdf' => 'perpustakaan/2.pdf', 'is_aktif' => true]);
+    BukuPerpustakaan::query()->create(['judul' => 'Buku Nonaktif', 'kategori' => 'umum', 'file_pdf' => 'perpustakaan/3.pdf', 'is_aktif' => false]);
+
+    get(route('home'))
+        ->assertOk()
+        ->assertSeeText(['Perpustakaan digital', '2 koleksi buku', 'Buka Perpustakaan'])
+        ->assertSee(route('perpustakaan.index'), escape: false);
 });

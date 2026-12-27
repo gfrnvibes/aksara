@@ -236,3 +236,36 @@ it('never offers or accepts the principal as an additional signer', function () 
         ->callAction('create', ['nama' => 'Siapa Saja', 'jabatan' => ' kepala madrasah '])
         ->assertHasFormErrors(['jabatan']);
 });
+
+it('defaults letter font size to 12pt and supports custom font size in preview and printout', function () {
+    actingAs(userWithPermissions(['ViewAny:SuratKeluar', 'View:SuratKeluar', 'Create:SuratKeluar']));
+
+    Livewire::test(CreateSuratKeluar::class)
+        ->assertSchemaStateSet(['ukuran_font' => 12])
+        ->assertSee('font-size: 12pt;', escape: false)
+        ->fillForm([
+            'jenis' => JenisSuratKeluar::Pemberitahuan->value,
+            'tanggal' => '2026-10-30',
+            'perihal' => 'Pengaturan Ukuran Font',
+            'tujuan' => 'Wali Murid',
+            'ukuran_font' => 14,
+            'isi' => '<p>Isi surat uji.</p>',
+        ])
+        ->assertSee('font-size: 14pt;', escape: false)
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $surat = SuratKeluar::query()->sole();
+    expect($surat->ukuran_font)->toBe(14);
+
+    get(route('surat.keluar', $surat))
+        ->assertOk()
+        ->assertSee('font-size: 14pt;', escape: false);
+
+    $bawaan = SuratKeluar::factory()->create(['tanggal' => '2026-10-31'])->fresh();
+    expect($bawaan->ukuran_font)->toBe(12);
+
+    get(route('surat.keluar', $bawaan))
+        ->assertOk()
+        ->assertSee('font-size: 12pt;', escape: false);
+});

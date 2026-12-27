@@ -5,7 +5,9 @@ namespace App\Providers\Filament;
 use App\Filament\Auth\EditProfile;
 use App\Filament\Auth\Login;
 use App\Filament\GlobalSearch\PencarianPanel;
+use App\Filament\Ujian\Resources\KegiatanUjians\KegiatanUjianResource;
 use App\Http\Middleware\WajibGantiPassword;
+use App\Models\KegiatanUjian;
 use Filament\Actions\Action;
 use Filament\Enums\DatabaseNotificationsPosition;
 use Filament\Enums\GlobalSearchPosition;
@@ -15,6 +17,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -27,7 +30,6 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Openplain\FilamentShadcnTheme\Color as ShadcnColor;
 
 /**
  * The exam panel for teachers and curriculum staff: question bank, and later exam papers and answer sheets.
@@ -73,6 +75,30 @@ class UjianPanelProvider extends PanelProvider
             ])
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->discoverResources(in: app_path('Filament/Ujian/Resources'), for: 'App\Filament\Ujian\Resources')
+            ->navigationItems([
+                NavigationItem::make('Perangkat Ujian')
+                    ->icon(Heroicon::OutlinedClipboardDocumentList)
+                    ->sort(4)
+                    ->visible(fn (): bool => KegiatanUjianResource::canViewAny())
+                    ->url(function (): string {
+                        $terbaru = KegiatanUjian::query()->latest('id')->first();
+
+                        return $terbaru !== null
+                            ? KegiatanUjianResource::getUrl('perangkat', ['record' => $terbaru])
+                            : KegiatanUjianResource::getUrl();
+                    }),
+                NavigationItem::make('Jadwal & Pengawas')
+                    ->icon(Heroicon::OutlinedCalendarDays)
+                    ->sort(5)
+                    ->visible(fn (): bool => KegiatanUjianResource::canViewAny())
+                    ->url(function (): string {
+                        $terbaru = KegiatanUjian::query()->latest('id')->first();
+
+                        return $terbaru !== null
+                            ? KegiatanUjianResource::getUrl('jadwal-pengawas', ['record' => $terbaru])
+                            : KegiatanUjianResource::getUrl();
+                    }),
+            ])
             ->pages([
                 Dashboard::class,
             ])

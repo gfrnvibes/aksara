@@ -5,12 +5,15 @@ namespace App\Filament\Ujian\Resources\KegiatanUjians;
 use App\Enums\Semester;
 use App\Filament\Ujian\Resources\KegiatanUjians\Pages\CreateKegiatanUjian;
 use App\Filament\Ujian\Resources\KegiatanUjians\Pages\EditKegiatanUjian;
+use App\Filament\Ujian\Resources\KegiatanUjians\Pages\KelolaJadwalPengawas;
 use App\Filament\Ujian\Resources\KegiatanUjians\Pages\KelolaRuangDanDenah;
 use App\Filament\Ujian\Resources\KegiatanUjians\Pages\ListKegiatanUjians;
+use App\Filament\Ujian\Resources\KegiatanUjians\Pages\PerangkatUjian;
 use App\Models\Gtk;
 use App\Models\KegiatanUjian;
 use App\Models\KopSurat;
 use App\Models\TahunAjaran;
+use App\Models\Ujian;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -58,7 +61,13 @@ class KegiatanUjianResource extends Resource
                     ->schema([
                         TextInput::make('nama')
                             ->label('Nama Kegiatan')
-                            ->datalist(['Penilaian Tengah Semester', 'Penilaian Akhir Semester', 'Penilaian Akhir Tahun', 'Asesmen Madrasah'])
+                            ->datalist(fn (): array => array_values(array_unique([
+                                ...Ujian::query()->orderByDesc('id')->pluck('nama')->all(),
+                                'Penilaian Tengah Semester',
+                                'Penilaian Akhir Semester',
+                                'Penilaian Akhir Tahun',
+                                'Asesmen Madrasah',
+                            ])))
                             ->required()
                             ->maxLength(255)
                             ->columnSpan(2),
@@ -137,10 +146,15 @@ class KegiatanUjianResource extends Resource
                     ->toggleable(),
             ])
             ->recordActions([
+                Action::make('perangkatUjian')
+                    ->label('Perangkat Ujian')
+                    ->icon(Heroicon::OutlinedClipboardDocumentList)
+                    ->color('primary')
+                    ->url(fn (KegiatanUjian $record): string => static::getUrl('perangkat', ['record' => $record])),
                 Action::make('kelolaDenah')
                     ->label('Ruang & Denah')
                     ->icon(Heroicon::OutlinedSquares2x2)
-                    ->color('primary')
+                    ->color('gray')
                     ->url(fn (KegiatanUjian $record): string => static::getUrl('denah', ['record' => $record])),
                 ActionGroup::make([
                     Action::make('cetakKartu')
@@ -188,6 +202,8 @@ class KegiatanUjianResource extends Resource
             'create' => CreateKegiatanUjian::route('/create'),
             'edit' => EditKegiatanUjian::route('/{record}/edit'),
             'denah' => KelolaRuangDanDenah::route('/{record}/denah'),
+            'perangkat' => PerangkatUjian::route('/{record}/perangkat'),
+            'jadwal-pengawas' => KelolaJadwalPengawas::route('/{record}/jadwal-pengawas'),
         ];
     }
 }

@@ -14,7 +14,7 @@
     <style>
         @page { size: A4; margin: 18mm; }
         * { box-sizing: border-box; }
-        body { font-family: {{ $untukPdf ? '"DejaVu Serif", serif' : '"Times New Roman", Times, serif' }}; font-size: {{ $untukPdf ? '10.5px' : '13px' }}; line-height: 1.5; color: #000; margin: 0; background: {{ $untukPdf ? '#fff' : '#e5e7eb' }}; }
+        body { font-family: {{ $untukPdf ? '"DejaVu Serif", serif' : '"Times New Roman", Times, serif' }}; font-size: {{ (int) ($ukuranFont ?? ($surat->ukuran_font ?? 12)) }}pt; line-height: 1.5; color: #000; margin: 0; background: {{ $untukPdf ? '#fff' : '#e5e7eb' }}; }
         .sheet { background: #fff; }
         .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 6px; margin-bottom: 14px; }
         .kop .instansi { font-size: 1.1em; font-weight: bold; }

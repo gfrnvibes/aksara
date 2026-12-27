@@ -55,9 +55,32 @@
                 </p>
             @endif
 
-            <h1 class="mx-auto mt-6 max-w-5xl font-judul text-5xl leading-[1.02] tracking-tight text-tinta sm:text-6xl lg:text-7xl">
-                <span class="baris-judul font-semibold"><span>Berilmu dan berakhlak,</span></span>
-                <span class="baris-judul font-light"><span style="--jeda: .15s">tumbuh bersama <span class="font-medium whitespace-nowrap text-hutan">{{ $sekolah['nama_singkat'] }}.</span></span></span>
+            @php
+                $kalimatHero = [
+                    [
+                        'atas' => 'Berilmu dan berakhlak,',
+                        'bawah' => 'tumbuh bersama',
+                        'sorot' => $sekolah['nama_singkat'].'.',
+                    ],
+                    [
+                        'atas' => 'Kuat iman dan takwa,',
+                        'bawah' => 'luas ilmunya di',
+                        'sorot' => $sekolah['nama_singkat'].'.',
+                    ],
+                    [
+                        'atas' => 'Mandiri dan berkarya,',
+                        'bawah' => 'melangkah bersama',
+                        'sorot' => $sekolah['nama_singkat'].'.',
+                    ],
+                ];
+            @endphp
+
+            <h1
+                class="mx-auto mt-6 max-w-5xl font-judul text-5xl leading-[1.05] tracking-tight text-tinta sm:text-6xl lg:text-7xl"
+                data-hero-loop='@json($kalimatHero)'
+            >
+                <span class="baris-judul font-semibold"><span data-hero-atas>Berilmu dan berakhlak,</span></span>
+                <span class="baris-judul font-light"><span data-hero-bawah style="--jeda: .15s">tumbuh bersama <span class="font-medium whitespace-nowrap text-hutan">{{ $sekolah['nama_singkat'] }}.</span></span></span>
             </h1>
 
             <p class="mx-auto mt-6 max-w-2xl text-lg leading-relaxed" data-muncul style="--jeda: .25s">
@@ -267,6 +290,30 @@
         </div>
     </section>
 
+    {{-- Perpustakaan Digital (Ringkas -> Halaman Terpisah /perpustakaan) --}}
+    <section id="perpustakaan" class="scroll-mt-16 border-b border-garis bg-latar/50 px-5 py-16 sm:px-10 lg:px-14 lg:py-20">
+        <div class="flex flex-col items-start justify-between gap-8 rounded-3xl border border-garis bg-kertas p-8 sm:p-10 lg:flex-row lg:items-center" data-muncul>
+            <div class="max-w-2xl">
+                <p class="font-kode text-[11px] tracking-[0.18em] text-hutan uppercase">05 · Perpustakaan Digital</p>
+                <h2 class="mt-3 font-judul text-3xl font-semibold tracking-tight text-tinta sm:text-4xl">
+                    Perpustakaan digital <span class="font-light text-hutan">{{ $sekolah['nama_singkat'] }}</span>
+                </h2>
+                <p class="mt-3 text-[15px] leading-relaxed text-stone-600">
+                    Akses koleksi buku pelajaran, modul pembelajaran, dan bahan bacaan digital secara daring kapan saja untuk mendukung kegiatan belajar.
+                    @if ($jumlahBuku > 0)
+                        Saat ini tersedia <strong class="text-tinta">{{ $jumlahBuku }} koleksi buku</strong> yang siap dibaca.
+                    @endif
+                </p>
+            </div>
+
+            <a href="{{ route('perpustakaan.index') }}" class="inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-hutan pr-4 pl-6 text-sm font-medium text-white shadow-md shadow-hutan/20 transition hover:scale-[1.02] hover:bg-hutan-tua">
+                <x-heroicon-o-book-open class="size-5" />
+                Buka Perpustakaan
+                <span class="grid size-7 place-items-center rounded-full bg-white/15"><x-heroicon-m-arrow-right class="size-4" /></span>
+            </a>
+        </div>
+    </section>
+
     {{-- SPMB --}}
     <section id="spmb" class="relative scroll-mt-16 overflow-hidden border-b border-garis bg-tinta px-5 py-20 text-center text-white/80 sm:px-10 lg:py-28">
         <div class="pola-islami-terang pointer-events-none absolute inset-0" aria-hidden="true"></div>
@@ -274,7 +321,7 @@
         <svg class="melayang pointer-events-none absolute right-[12%] bottom-10 size-10 fill-emas/70" aria-hidden="true"><use href="#bintang" /></svg>
 
         <div class="relative mx-auto max-w-3xl" data-muncul="skala">
-            <p class="font-kode text-[11px] tracking-[0.18em] text-emas-muda uppercase">05 · Sistem Penerimaan Murid Baru</p>
+            <p class="font-kode text-[11px] tracking-[0.18em] text-emas-muda uppercase">06 · Sistem Penerimaan Murid Baru</p>
             <h2 class="mt-4 font-judul text-4xl font-semibold tracking-tight text-white sm:text-6xl">
                 Bergabung bersama <span class="font-light whitespace-nowrap text-emas-muda">{{ $sekolah['nama_singkat'] }}.</span>
             </h2>

@@ -2,6 +2,7 @@
 
 namespace App\Services\CatatanWaliKelas;
 
+use App\Models\TahunAjaran;
 use App\Services\Gemini\KlienGemini;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -38,8 +39,14 @@ class CatatanGemini implements PembuatCatatan
      */
     public function buat(RingkasanRapor $ringkasan): string
     {
+        $instruksi = static::INSTRUKSI;
+        $isKbc = TahunAjaran::query()->where('is_aktif', true)->first()?->isBerbasisCinta() ?? false;
+        if ($isKbc) {
+            $instruksi .= "\n- Selaraskan nada motivasi dengan nilai Kurikulum Berbasis Cinta (empati, kasih sayang, semangat belajar, serta akhlak kepada sesama dan lingkungan).";
+        }
+
         $teks = $this->klien->hasilkan(
-            static::INSTRUKSI,
+            $instruksi,
             (string) json_encode($ringkasan->untukAi(), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
         );
 
