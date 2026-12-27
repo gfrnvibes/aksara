@@ -29,6 +29,8 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Joaopaulolndev\FilamentEditProfile\FilamentEditProfilePlugin;
+use Joaopaulolndev\FilamentEditProfile\Pages\EditProfilePage;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -56,6 +58,10 @@ class AdminPanelProvider extends PanelProvider
             ->userMenu(position: UserMenuPosition::Sidebar)
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->userMenuItems([
+                'profile' => Action::make('profile')
+                    ->label('Edit Profil')
+                    ->url(fn (): string => EditProfilePage::getUrl())
+                    ->icon(Heroicon::OutlinedUserCircle),
                 Action::make('panelUjian')->label('Buka Panel Ujian')->icon(Heroicon::OutlinedClipboardDocumentCheck)
                     ->url(fn (): string => Filament::getPanel('ujian')->getUrl())
                     ->visible(fn (): bool => Filament::auth()->user()?->canAccessPanel(Filament::getPanel('ujian')) ?? false),
@@ -99,6 +105,20 @@ class AdminPanelProvider extends PanelProvider
                         'backup_dihapus' => ['icon' => 'heroicon-m-trash', 'color' => 'danger'],
                         'backup_direstore' => ['icon' => 'heroicon-m-arrow-path', 'color' => 'warning'],
                     ]),
+                FilamentEditProfilePlugin::make()
+                    ->slug('profil')
+                    ->setTitle('Profil Saya')
+                    ->setNavigationLabel('Profil Saya')
+                    ->setNavigationGroup('Pengaturan')
+                    ->setIcon('heroicon-o-user-circle')
+                    ->setSort(5)
+                    ->shouldShowAvatarForm(
+                        value: true,
+                        directory: 'avatars',
+                        rules: 'mimes:jpeg,png,webp|max:2048',
+                    )
+                    ->shouldShowDeleteAccountForm(false)
+                    ->shouldShowBrowserSessionsForm(),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

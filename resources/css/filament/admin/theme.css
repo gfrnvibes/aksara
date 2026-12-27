@@ -3,6 +3,7 @@
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
 @source '../../../../vendor/bokshorn-it/filament-activity-timeline/resources/**/*.blade.php';
+@source '../../../../vendor/joaopaulolndev/filament-edit-profile/resources/views/**/*.blade.php';
 
 /*
 |--------------------------------------------------------------------------

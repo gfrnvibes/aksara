@@ -6,6 +6,7 @@ use App\Models\Concerns\CatatAktivitas;
 use BokshornIt\FilamentActivityTimeline\Contracts\ProvidesActivityTitle;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
@@ -37,9 +39,9 @@ use Spatie\Permission\Traits\HasRoles;
  * @property-read Gtk|null $gtk
  * @property-read Siswa|null $siswa
  */
-#[Fillable(['siswa_id', 'name', 'email', 'password', 'wajib_ganti_password'])]
+#[Fillable(['siswa_id', 'name', 'email', 'password', 'wajib_ganti_password', 'avatar_url'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser, ProvidesActivityTitle
+class User extends Authenticatable implements FilamentUser, HasAvatar, ProvidesActivityTitle
 {
     use CatatAktivitas;
 
@@ -168,5 +170,17 @@ class User extends Authenticatable implements FilamentUser, ProvidesActivityTitl
     public function activityTitle(): ?string
     {
         return $this->name;
+    }
+
+    public function getFilamentAvatarUrl(): ?string
+    {
+        $avatarColumn = (string) config('filament-edit-profile.avatar_column', 'avatar_url');
+        $path = $this->{$avatarColumn};
+
+        if (! is_string($path) || $path === '') {
+            return null;
+        }
+
+        return Storage::disk((string) config('filament-edit-profile.disk', 'public'))->url($path);
     }
 }
