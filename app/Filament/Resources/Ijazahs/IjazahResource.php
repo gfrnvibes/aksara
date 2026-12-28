@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Ijazahs;
 
+use App\Enums\StatusSiswa;
 use App\Filament\Resources\Ijazahs\Pages\ManageIjazahs;
 use App\Filament\Resources\Ijazahs\Pages\UnggahIjazahMassal;
 use App\Filament\Resources\Siswas\SiswaResource;
@@ -80,8 +81,8 @@ class IjazahResource extends Resource
                     ->required(),
                 Select::make('siswa_id')
                     ->label('Siswa di Buku Induk')
-                    ->relationship('siswa', 'nama_lengkap', fn (Builder $query): Builder => $query->whereIn('status', [\App\Enums\StatusSiswa::Aktif, \App\Enums\StatusSiswa::Lulus])->orderBy('nama_lengkap'))
-                    ->getOptionLabelFromRecordUsing(fn (Siswa $record): string => "{$record->nis} - {$record->nama_lengkap}")
+                    ->relationship('siswa', 'nama_lengkap', fn (Builder $query): Builder => $query->whereIn('status', [StatusSiswa::Aktif, StatusSiswa::Lulus])->orderBy('nama_lengkap'))
+                    ->getOptionLabelFromRecordUsing(fn (Siswa $record): string => $record->labelPilihan())
                     ->searchable(['nama_lengkap', 'nis', 'nisn'])
                     ->preload()
                     ->optionsLimit(SiswaResource::BATAS_PILIHAN)

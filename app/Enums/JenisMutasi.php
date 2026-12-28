@@ -16,12 +16,16 @@ enum JenisMutasi: string implements HasColor, HasLabel
     /** Leaves without moving to another school. */
     case Keluar = 'keluar';
 
+    /** Passed away while enrolled. */
+    case Meninggal = 'meninggal';
+
     public function getLabel(): string
     {
         return match ($this) {
             self::Masuk => 'Pindah Masuk',
             self::Pindah => 'Pindah Keluar',
             self::Keluar => 'Keluar / Mengundurkan Diri',
+            self::Meninggal => 'Meninggal Dunia',
         };
     }
 
@@ -31,6 +35,7 @@ enum JenisMutasi: string implements HasColor, HasLabel
             self::Masuk => 'success',
             self::Pindah => 'warning',
             self::Keluar => 'danger',
+            self::Meninggal => 'gray',
         };
     }
 
@@ -50,7 +55,7 @@ enum JenisMutasi: string implements HasColor, HasLabel
         return match ($this) {
             self::Masuk => StatusSiswa::Aktif,
             self::Pindah => StatusSiswa::Pindah,
-            self::Keluar => StatusSiswa::Keluar,
+            self::Keluar, self::Meninggal => StatusSiswa::Keluar,
         };
     }
 

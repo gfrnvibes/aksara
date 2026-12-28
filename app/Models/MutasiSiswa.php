@@ -112,6 +112,10 @@ class MutasiSiswa extends Model implements ProvidesActivityTitle
      */
     public function alasanUntukBukuInduk(): ?string
     {
+        if ($this->jenis === JenisMutasi::Meninggal) {
+            return filled($this->alasan) ? "Meninggal dunia: {$this->alasan}" : 'Meninggal dunia';
+        }
+
         $tujuan = $this->jenis === JenisMutasi::Pindah && filled($this->sekolah) ? "Pindah ke {$this->sekolah}" : null;
 
         return collect([$tujuan, $this->alasan])->filter()->implode(': ') ?: null;

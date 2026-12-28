@@ -75,19 +75,19 @@ class GuruAtTaufiqSeeder extends Seeder
         'Mu\'min Mustawan Jamil, S.Pd.I.' => [JenisKelamin::LakiLaki, [
             'Seni Budaya' => [2, 2, 2],
         ]],
-        'Ahmad Nurhalim, S.Kom.' => [JenisKelamin::LakiLaki, [
+        'Ahmad Nur Halim, S.Kom.' => [JenisKelamin::LakiLaki, [
             'Informatika' => [2, 2, 2],
         ]],
-        'Ade Hasan Mustopa, S.Pd.' => [JenisKelamin::LakiLaki, [
+        'Ade Hasan Mustofa, S.Pd.' => [JenisKelamin::LakiLaki, [
             'Bahasa Arab' => [3, 3, 3],
             'Bahasa Indonesia' => [0, 6, 0],
         ]],
-        'Gufron Nurjalil, S.Kom.' => [JenisKelamin::LakiLaki, [
+        'Gupron Nurjalil, S.Kom.' => [JenisKelamin::LakiLaki, [
             'Bahasa Sunda' => [2, 2, 2],
             'Bahasa Indonesia' => [6, 0, 0],
             'Ilmu Pengetahuan Alam' => [5, 0, 0],
         ]],
-        'Asep Lukmanul Hakim' => [JenisKelamin::LakiLaki, [
+        'Asep Luqmanul Hakim' => [JenisKelamin::LakiLaki, [
             'Pendidikan Jasmani, Olahraga dan Kesehatan' => [2, 2, 2],
         ]],
     ];
@@ -153,8 +153,21 @@ class GuruAtTaufiqSeeder extends Seeder
         return Gtk::query()->get()->first(fn (Gtk $gtk): bool => static::kunciNama($gtk->nama) === $kunci);
     }
 
-    protected static function kunciNama(string $nama): string
+    /**
+     * Normalisasi nama GTK untuk pencocokan antara seeder jadwal dan data EMIS:
+     * abaikan gelar depan/belakang (dengan atau tanpa koma), spasi, tanda baca, serta variasi ejaan f/p dan q/k.
+     */
+    public static function kunciNama(string $nama): string
     {
-        return Str::of($nama)->before(',')->replaceMatches('/^(ust|ustadz|ustadzah|hj?|drs?)\.?\s+/i', '')->lower()->squish()->toString();
+        $bersih = Str::of($nama)
+            ->before(',')
+            ->replaceMatches('/^(ust|ustadz|ustadzah|hj?|drs?|dra|prof)\.?\s+/i', '')
+            ->replaceMatches('/\s+(s\.?\s*pd\.?\s*i?|s\.?\s*kom|s\.?\s*ag|s\.?\s*e|s\.?\s*h|s\.?\s*si|m\.?\s*pd\.?\s*i?|m\.?\s*ag|m\.?\s*kom)\.?$/i', '')
+            ->lower()
+            ->replace(['f', 'q'], ['p', 'k'])
+            ->replaceMatches('/[^a-z0-9]+/', '')
+            ->toString();
+
+        return $bersih;
     }
 }

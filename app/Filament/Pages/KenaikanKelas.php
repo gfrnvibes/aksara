@@ -327,7 +327,7 @@ class KenaikanKelas extends Page
 
                 return [(string) Str::uuid() => [
                     'siswa_id' => $siswa->id,
-                    'nama' => "{$siswa->nis} - {$siswa->nama_lengkap}",
+                    'nama' => $siswa->labelPilihan(),
                     'keputusan' => $keterangan,
                     'tindakan' => $tindakan->value,
                 ]];

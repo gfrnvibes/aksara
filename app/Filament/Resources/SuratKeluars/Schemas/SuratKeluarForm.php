@@ -197,7 +197,7 @@ class SuratKeluarForm
                 Select::make('siswa_id')
                     ->label('Siswa (opsional)')
                     ->relationship('siswa', 'nama_lengkap', fn (Builder $query): Builder => $query->orderBy('nama_lengkap'))
-                    ->getOptionLabelFromRecordUsing(fn (Siswa $record): string => "{$record->nis} - {$record->nama_lengkap}")
+                    ->getOptionLabelFromRecordUsing(fn (Siswa $record): string => $record->labelPilihan())
                     ->searchable(['nama_lengkap', 'nis', 'nisn'])
                     ->preload()
                     ->optionsLimit(SiswaResource::BATAS_PILIHAN)

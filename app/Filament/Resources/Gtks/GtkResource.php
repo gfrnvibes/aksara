@@ -151,6 +151,18 @@ class GtkResource extends Resource
                                                 'Operator Madrasah',
                                             ])
                                             ->helperText('Bisa lebih dari satu. Tekan Enter setelah memilih atau mengetik jabatan.'),
+                                        TextInput::make('mata_pelajaran_emis')
+                                            ->label('Mata Pelajaran (EMIS)')
+                                            ->maxLength(255),
+                                        TextInput::make('penempatan')
+                                            ->label('Penempatan (EMIS)')
+                                            ->placeholder('Satminkal / Non Satminkal')
+                                            ->maxLength(100),
+                                        TextInput::make('total_jtm')
+                                            ->label('Total JTM (EMIS)')
+                                            ->integer()
+                                            ->minValue(0)
+                                            ->maxValue(100),
                                         DatePicker::make('tmt_tugas')
                                             ->label('TMT Tugas'),
                                         TextInput::make('nomor_kode')
@@ -186,6 +198,10 @@ class GtkResource extends Resource
                                             ->maxLength(20)
                                             ->unique(ignoreRecord: true),
                                         TextInput::make('email')
+                                            ->email()
+                                            ->maxLength(255),
+                                        TextInput::make('email_madrasah')
+                                            ->label('Email Madrasah Digital / Hebat (EMIS)')
                                             ->email()
                                             ->maxLength(255),
                                         Textarea::make('alamat')

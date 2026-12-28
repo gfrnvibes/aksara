@@ -37,12 +37,16 @@ use Illuminate\Support\Carbon;
  * @property JenisGtk $jenis_gtk
  * @property StatusKepegawaian $status_kepegawaian
  * @property string|null $jabatan
+ * @property string|null $mata_pelajaran_emis
+ * @property string|null $penempatan
+ * @property int|null $total_jtm
  * @property string|null $pendidikan_terakhir
  * @property string|null $program_studi
  * @property bool $is_sertifikasi
  * @property Carbon|null $tmt_tugas
  * @property string|null $nomor_hp Stored as digits starting with 0, so it can be typed as a login.
  * @property string|null $email
+ * @property string|null $email_madrasah
  * @property string|null $alamat
  * @property bool $is_aktif
  * @property Carbon|null $created_at
@@ -50,8 +54,8 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'nama', 'nomor_kode', 'nip', 'nuptk', 'peg_id', 'nik', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir', 'jenis_gtk',
-    'status_kepegawaian', 'jabatan', 'pendidikan_terakhir', 'program_studi', 'is_sertifikasi', 'tmt_tugas',
-    'nomor_hp', 'email', 'alamat', 'is_aktif',
+    'status_kepegawaian', 'jabatan', 'mata_pelajaran_emis', 'penempatan', 'total_jtm', 'pendidikan_terakhir', 'program_studi', 'is_sertifikasi', 'tmt_tugas',
+    'nomor_hp', 'email', 'email_madrasah', 'alamat', 'is_aktif',
 ])]
 class Gtk extends Model implements ProvidesActivityTitle, TerlindungDariHapus
 {
@@ -77,6 +81,7 @@ class Gtk extends Model implements ProvidesActivityTitle, TerlindungDariHapus
             'tmt_tugas' => 'date',
             'is_sertifikasi' => 'boolean',
             'is_aktif' => 'boolean',
+            'total_jtm' => 'integer',
         ];
     }
 

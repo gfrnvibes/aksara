@@ -44,7 +44,7 @@ class RaporsTable
                     ->collapsible(),
                 Group::make('siswa_id')
                     ->label('Siswa')
-                    ->getTitleFromRecordUsing(fn (Rapor $record): string => "{$record->siswa->nis} - {$record->siswa->nama_lengkap}")
+                    ->getTitleFromRecordUsing(fn (Rapor $record): string => $record->siswa->labelPilihan())
                     ->orderQueryUsing(fn (Builder $query): Builder => $query->orderBy('siswa_grup.nama_lengkap')->orderBy('rapors.siswa_id'))
                     ->scopeQueryByKeyUsing(fn (Builder $query, mixed $key): Builder => $query->where('rapors.siswa_id', $key))
                     ->collapsible(),

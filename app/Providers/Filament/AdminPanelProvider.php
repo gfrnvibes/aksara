@@ -42,8 +42,8 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login(Login::class)
             ->brandName('Aksara')
-            ->brandLogo(fn () => view('filament.components.brand-logo'))
-            ->brandLogoHeight('2.5rem')
+            // ->brandLogo(fn () => view('filament.components.brand-logo'))
+            // ->brandLogoHeight('2.5rem')
             ->favicon(asset('LOGO%20ATTAUFIQ%20Revisi.png'))
             ->colors([
                 'primary' => Color::Green,

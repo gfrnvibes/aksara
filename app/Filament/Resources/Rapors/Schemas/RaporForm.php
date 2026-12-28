@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Rapors\Schemas;
 
 use App\Enums\KeputusanKenaikan;
 use App\Enums\Semester;
+use App\Enums\StatusSiswa;
 use App\Filament\Actions\BuatCapaianKompetensiAction;
 use App\Filament\Resources\Siswas\SiswaResource;
 use App\Models\Ekstrakurikuler;
@@ -104,10 +105,10 @@ class RaporForm
                         Select::make('siswa_id')
                             ->label('Siswa')
                             ->relationship('siswa', 'nama_lengkap', fn (Builder $query, ?Rapor $record): Builder => $query
-                                ->where(fn (Builder $q) => $q->where('status', \App\Enums\StatusSiswa::Aktif)->when($record?->siswa_id, fn (Builder $q, int $id) => $q->orWhereKey($id)))
+                                ->where(fn (Builder $q) => $q->where('status', StatusSiswa::Aktif)->when($record?->siswa_id, fn (Builder $q, int $id) => $q->orWhereKey($id)))
                                 ->with('kelas')
                                 ->orderBy('nis'))
-                            ->getOptionLabelFromRecordUsing(fn (Siswa $record): string => "{$record->nis} - {$record->nama_lengkap}".($record->kelas ? " ({$record->kelas->nama})" : ''))
+                            ->getOptionLabelFromRecordUsing(fn (Siswa $record): string => $record->labelPilihan().($record->kelas ? " ({$record->kelas->nama})" : ''))
                             ->searchable(['nama_lengkap', 'nis', 'nisn'])
                             ->preload()
                             ->optionsLimit(SiswaResource::BATAS_PILIHAN)

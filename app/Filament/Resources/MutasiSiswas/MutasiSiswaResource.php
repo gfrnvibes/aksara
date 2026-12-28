@@ -71,7 +71,7 @@ class MutasiSiswaResource extends Resource
                             )
                             ->orderBy('nama_lengkap'),
                     )
-                    ->getOptionLabelFromRecordUsing(fn (Siswa $record): string => "{$record->nis} - {$record->nama_lengkap}")
+                    ->getOptionLabelFromRecordUsing(fn (Siswa $record): string => $record->labelPilihan())
                     ->searchable(['nama_lengkap', 'nis', 'nisn'])
                     ->preload()
                     ->optionsLimit(SiswaResource::BATAS_PILIHAN)
@@ -94,7 +94,7 @@ class MutasiSiswaResource extends Resource
                     ->relationship('kelas', 'nama', fn (Builder $query, ?MutasiSiswa $record): Builder => Kelas::batasiYangTersedia($query, $record?->kelas_id)),
                 TextInput::make('sekolah')
                     ->label(fn (Get $get): string => static::jenis($get)?->labelSekolah() ?? 'Sekolah')
-                    ->visible(fn (Get $get): bool => static::jenis($get) !== JenisMutasi::Keluar)
+                    ->visible(fn (Get $get): bool => ! in_array(static::jenis($get), [JenisMutasi::Keluar, JenisMutasi::Meninggal], true))
                     ->maxLength(255),
                 TextInput::make('alasan')
                     ->maxLength(255),

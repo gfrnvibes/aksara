@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Agama;
 use App\Enums\JenisKelamin;
+use App\Enums\JenisMutasi;
 use App\Enums\JenisOrangTua;
 use App\Enums\StatusSiswa;
 use App\Models\Concerns\CatatAktivitas;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * @property int $id
- * @property string $nis
+ * @property string|null $nis
  * @property string|null $nik
  * @property string|null $nisn
  * @property int|null $kelas_id
@@ -275,8 +276,85 @@ class Siswa extends Model implements ProvidesActivityTitle
         return $this->hasMany(MutasiSiswa::class);
     }
 
+    /**
+     * Label pilihan siswa untuk dropdown dan daftar: prioritaskan NISN, fallback ke NIS atau "-".
+     */
+    public function labelPilihan(): string
+    {
+        $identitas = filled($this->nisn)
+            ? $this->nisn
+            : (filled($this->nis) ? $this->nis : '-');
+
+        return "{$identitas} - {$this->nama_lengkap}";
+    }
+
+    /**
+     * Tentukan tahun masuk (angkatan) untuk prefix NIS (YY):
+     * - Jika siswa pindahan dan punya tanggal_diterima → pakai tahun tanggal_diterima.
+     * - Selain itu → hitung dari tahun awal Tahun Ajaran aktif dikurangi (tingkat - 7):
+     *   Kelas VII → 2026, Kelas VIII → 2025, Kelas IX → 2024.
+     */
+    public function tahunAngkatanUntukNis(?int $tahunAjaranAwal = null): int
+    {
+        $adalahPindahan = filled($this->getAttribute('pindahan_dari'))
+            || $this->mutasi()->where('jenis', JenisMutasi::Masuk)->exists();
+
+        $tanggalDiterima = $this->getAttribute('tanggal_diterima');
+        if ($adalahPindahan && $tanggalDiterima instanceof \DateTimeInterface) {
+            return (int) $tanggalDiterima->format('Y');
+        }
+
+        $tahunDasar = $tahunAjaranAwal ?? static::tahunAwalAjaranAktif();
+        $tingkat = (int) ($this->kelas->tingkat ?? $this->getAttribute('diterima_di_tingkat') ?? 7);
+        $selisih = max(0, $tingkat - 7);
+
+        return $tahunDasar - $selisih;
+    }
+
+    /**
+     * Ambil tahun awal dari Tahun Ajaran aktif (misal "2026/2027" → 2026).
+     */
+    public static function tahunAwalAjaranAktif(): int
+    {
+        $namaTahun = (string) TahunAjaran::query()->where('is_aktif', true)->value('nama');
+        if (preg_match('/(20\d{2})/', $namaTahun, $m)) {
+            return (int) $m[1];
+        }
+
+        return (int) now()->format('Y');
+    }
+
+    /**
+     * Buat nomor NIS berikutnya dengan format 2 digit tahun masuk + 4 digit urut (misal 260001, 260018).
+     */
+    public static function generateNisBerikutnya(?int $tahunMasuk = null): string
+    {
+        $tahun = $tahunMasuk ?? (int) now()->format('Y');
+        $prefix = substr(str_pad((string) ($tahun % 100), 2, '0', STR_PAD_LEFT), -2);
+
+        $maxUrut = 0;
+        $existing = static::query()
+            ->withTrashed()
+            ->where('nis', 'like', "{$prefix}%")
+            ->pluck('nis');
+
+        foreach ($existing as $nis) {
+            if (is_string($nis) && preg_match('/^'.preg_quote($prefix, '/').'(\d{4})$/', $nis, $m)) {
+                $maxUrut = max($maxUrut, (int) $m[1]);
+            }
+        }
+
+        $urut = $maxUrut + 1;
+        do {
+            $kandidat = $prefix.str_pad((string) $urut, 4, '0', STR_PAD_LEFT);
+            $urut++;
+        } while (static::query()->withTrashed()->where('nis', $kandidat)->exists());
+
+        return $kandidat;
+    }
+
     public function activityTitle(): ?string
     {
-        return "{$this->nis} - {$this->nama_lengkap}";
+        return $this->labelPilihan();
     }
 }

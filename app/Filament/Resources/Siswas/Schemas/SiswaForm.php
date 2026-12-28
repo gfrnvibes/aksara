@@ -89,7 +89,8 @@ class SiswaForm
                         ->schema([
                             TextInput::make('nis')
                                 ->label('Nomor Induk Siswa')
-                                ->required()
+                                ->placeholder('Kosongkan atau isi format YYXXXX')
+                                ->helperText('Opsional untuk siswa baru dari EMIS. Akan terisi otomatis saat impor RDM atau Generate NIS.')
                                 ->maxLength(30)
                                 ->unique(ignoreRecord: true)
                                 ->validationMessages(['unique' => 'NIS ini sudah dipakai siswa lain (periksa juga filter "Data terhapus").']),
@@ -129,6 +130,15 @@ class SiswaForm
                                 ->options(StatusSiswa::class)
                                 ->default(StatusSiswa::Aktif)
                                 ->required(),
+                            TextInput::make('nomor_kip_pip')
+                                ->label('Nomor KIP / PIP')
+                                ->maxLength(50),
+                            TextInput::make('kebutuhan_khusus')
+                                ->label('Kebutuhan Khusus (EMIS)')
+                                ->maxLength(255),
+                            TextInput::make('disabilitas')
+                                ->label('Disabilitas (EMIS)')
+                                ->maxLength(255),
                         ]),
                 ]),
             Section::make('A. Keterangan Tentang Diri Siswa')
