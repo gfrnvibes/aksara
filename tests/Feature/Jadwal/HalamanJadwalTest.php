@@ -127,6 +127,23 @@ it('shows teachers their lessons of the published timetable only', function () {
     $this->get(filament()->getUrl())->assertOk();
 });
 
+it('falls back to another published semester timetable on the active academic year in Jadwal Saya', function () {
+    Filament::setCurrentPanel('guru');
+    $semesterLain = Semester::berdasarkanTanggal(now()) === Semester::Ganjil ? Semester::Genap : Semester::Ganjil;
+    $jadwalLain = Jadwal::factory()->for($this->tahunAjaran)->create(['semester' => $semesterLain]);
+    IsiJadwal::factory()->for($jadwalLain)->for($this->tugasA)->create(['kelas_id' => $this->kelasA->id, 'hari' => Hari::Selasa, 'jp_ke' => 3]);
+    $jadwalLain->terbitkan();
+
+    actingAs($this->guru->user);
+
+    expect(JadwalSaya::jadwalTerbit()?->id)->toBe($jadwalLain->id);
+
+    $this->get(JadwalSaya::getUrl())
+        ->assertOk()
+        ->assertSee('Kelas '.$this->kelasA->nama)
+        ->assertSee("Semester {$semesterLain->getLabel()}");
+});
+
 it('lets teachers keep their own scheduling wishes', function () {
     Filament::setCurrentPanel('guru');
     $milikLain = PermintaanJadwal::factory()->create();

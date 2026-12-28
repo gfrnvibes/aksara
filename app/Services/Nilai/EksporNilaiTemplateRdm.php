@@ -74,8 +74,8 @@ class EksporNilaiTemplateRdm
                 $jenis === JenisPenilaian::Sumatif ? 'Template Nilai Sumatif' : 'Template SAS',
             ]));
             $writer->addRow(Row::fromValues([
-                '',
                 'Nama',
+                '',
                 '',
                 'Kelas/Mapel:',
                 "{$kelas->nama}/{$mapel->nama}",

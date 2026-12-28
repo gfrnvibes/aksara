@@ -25,6 +25,7 @@ class ImporNilaiTemplateRdm
      *     sheet_diproses: int,
      *     nilai_tersimpan: int,
      *     nilai_akhir_diperbarui: int,
+     *     rdm_id_disinkronkan: int,
      *     siswa_tidak_ditemukan: list<string>,
      * }
      */
@@ -62,6 +63,7 @@ class ImporNilaiTemplateRdm
 
         $sheetDiproses = 0;
         $nilaiTersimpan = 0;
+        $rdmIdDisinkronkan = 0;
         $tidakDitemukan = [];
         $jenisTerdeteksi = null;
 
@@ -78,6 +80,7 @@ class ImporNilaiTemplateRdm
                 $byNama,
                 &$sheetDiproses,
                 &$nilaiTersimpan,
+                &$rdmIdDisinkronkan,
                 &$tidakDitemukan,
                 &$jenisTerdeteksi,
             ): void {
@@ -181,8 +184,20 @@ class ImporNilaiTemplateRdm
                             continue;
                         }
 
+                        $atributSinkron = [];
                         if ($rdmId !== '' && $siswa->rdm_id !== $rdmId) {
-                            $siswa->update(['rdm_id' => $rdmId]);
+                            $atributSinkron['rdm_id'] = $rdmId;
+                            $rdmIdDisinkronkan++;
+                        }
+                        if (
+                            $nis !== ''
+                            && (blank($siswa->nis) || str_starts_with((string) $siswa->nis, 'EMIS-'))
+                            && ! Siswa::query()->where('nis', $nis)->whereKeyNot($siswa->id)->exists()
+                        ) {
+                            $atributSinkron['nis'] = $nis;
+                        }
+                        if ($atributSinkron !== []) {
+                            $siswa->update($atributSinkron);
                         }
 
                         $nilaiBaris[$siswa->id] = $nilai;
@@ -239,6 +254,7 @@ class ImporNilaiTemplateRdm
             'sheet_diproses' => $sheetDiproses,
             'nilai_tersimpan' => $nilaiTersimpan,
             'nilai_akhir_diperbarui' => $diperbarui,
+            'rdm_id_disinkronkan' => $rdmIdDisinkronkan,
             'siswa_tidak_ditemukan' => array_values(array_unique($tidakDitemukan)),
         ];
     }

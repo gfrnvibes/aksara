@@ -30,10 +30,11 @@ class BuatCapaianKompetensiAction
     public static function make(string $pathBaris, bool $mapelPerBaris): Action
     {
         return Action::make('buatCapaian')
-            ->label('Buat capaian otomatis')
+            ->label('Buat Capaian Otomatis')
             ->icon(Heroicon::Sparkles)
+            ->button()
+            ->size('sm')
             ->extraAttributes(['class' => 'btn-ai-generate'])
-            ->link()
             ->visible(fn (Get $get): bool => RaporForm::skemaDari($get)->pakaiCapaianKompetensi())
             ->modalHeading('Buat capaian kompetensi')
             ->modalDescription('Capaian disusun dari Nilai Akhir dan KKTP: nilai yang sama tingkatnya mendapat deskripsi yang sama. Periksa dan sesuaikan hasilnya sebelum menyimpan.')

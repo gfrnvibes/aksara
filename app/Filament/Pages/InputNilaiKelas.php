@@ -310,29 +310,29 @@ class InputNilaiKelas extends Page
         return [
             ActionGroup::make([
                 Action::make('unduhTemplateSumatif')
-                    ->label('Unduh Template Sumatif (.xlsx)')
+                    ->label('Export Nilai Sumatif ke RDM (.xlsx)')
                     ->icon(Heroicon::OutlinedArrowDownTray)
                     ->action(fn (): BinaryFileResponse => $this->unduhTemplate(JenisPenilaian::Sumatif)),
                 Action::make('unduhTemplateSas')
-                    ->label('Unduh Template SAS (.xlsx)')
+                    ->label('Export Nilai SAS ke RDM (.xlsx)')
                     ->icon(Heroicon::OutlinedArrowDownTray)
                     ->action(fn (): BinaryFileResponse => $this->unduhTemplate(JenisPenilaian::Sas)),
             ])
-                ->label('Unduh Template')
+                ->label('Export ke RDM')
                 ->icon(Heroicon::OutlinedDocumentArrowDown)
                 ->color('gray')
                 ->button()
                 ->visible($siapSumatifSas),
             Action::make('imporExcel')
-                ->label('Import Excel')
+                ->label('Import dari RDM')
                 ->icon(Heroicon::OutlinedArrowUpTray)
-                ->color('gray')
+                ->color('info')
                 ->visible($siapSumatifSas)
-                ->modalHeading('Import Nilai Sumatif / SAS')
-                ->modalDescription('Unggah file Excel sesuai format Template Nilai Sumatif (SUM 1–15) atau Template SAS (SAS 1).')
+                ->modalHeading('Import Nilai / Template dari RDM')
+                ->modalDescription('Unggah file Excel format RDM (Template Nilai Sumatif SUM 1–15 atau Template SAS 1). Nilai otomatis masuk ke sistem sekaligus menyinkronkan ID Siswa & NIS dari RDM.')
                 ->schema([
                     FileUpload::make('file')
-                        ->label('File Excel (.xlsx)')
+                        ->label('File Excel RDM (.xlsx)')
                         ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
                         ->storeFiles(false)
                         ->required(),
@@ -359,13 +359,16 @@ class InputNilaiKelas extends Page
                     $this->form->callAfterStateUpdated('data.mata_pelajaran_id');
 
                     $pesan = "{$hasil['sheet_diproses']} sheet diproses, {$hasil['nilai_tersimpan']} nilai disimpan, {$hasil['nilai_akhir_diperbarui']} Nilai Akhir diperbarui.";
+                    if ($hasil['rdm_id_disinkronkan'] > 0) {
+                        $pesan .= " {$hasil['rdm_id_disinkronkan']} ID Siswa RDM disinkronkan.";
+                    }
                     if ($hasil['siswa_tidak_ditemukan'] !== []) {
                         $pesan .= ' Siswa tidak cocok: '.implode(', ', array_slice($hasil['siswa_tidak_ditemukan'], 0, 5));
                     }
 
                     Notification::make()
                         ->success()
-                        ->title('Import nilai selesai')
+                        ->title('Import RDM selesai')
                         ->body($pesan)
                         ->send();
                 }),
@@ -681,7 +684,7 @@ class InputNilaiKelas extends Page
                 return [(string) Str::uuid() => [
                     'siswa_id' => $siswa->id,
                     'terkunci' => $terkunci,
-                    'nama' => "{$siswa->nis} - {$siswa->nama_lengkap}".($terkunci ? ' (rapor ada di Data terhapus)' : ''),
+                    'nama' => $siswa->labelPilihan().($terkunci ? ' (rapor ada di Data terhapus)' : ''),
                     'rata_sumatif' => $ringkas['rata_sumatif'] !== null ? number_format($ringkas['rata_sumatif'], 1) : '-',
                     'nilai_sas' => $ringkas['nilai_sas'] ?? '-',
                     'nilai_pengetahuan' => $nilai?->nilai_pengetahuan,
@@ -796,7 +799,7 @@ class InputNilaiKelas extends Page
                 return [(string) Str::uuid() => [
                     'siswa_id' => $siswa->id,
                     'terkunci' => $terkunci,
-                    'nama' => "{$siswa->nis} - {$siswa->nama_lengkap}",
+                    'nama' => $siswa->labelPilihan(),
                     'nilai' => $nilaiMap[$siswa->id] ?? null,
                 ]];
             })
@@ -843,7 +846,7 @@ class InputNilaiKelas extends Page
                 return [(string) Str::uuid() => [
                     'siswa_id' => $siswa->id,
                     'terkunci' => $terkunci,
-                    'nama' => "{$siswa->nis} - {$siswa->nama_lengkap}",
+                    'nama' => $siswa->labelPilihan(),
                     'nilai' => $nilaiMap[$siswa->id] ?? null,
                 ]];
             })

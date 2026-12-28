@@ -4,6 +4,7 @@ namespace App\Filament\Guru\Pages;
 
 use App\Enums\Hari;
 use App\Enums\Semester;
+use App\Enums\StatusJadwal;
 use App\Models\Gtk;
 use App\Models\IsiJadwal;
 use App\Models\Jadwal;
@@ -51,7 +52,32 @@ class JadwalSaya extends Page
 
     public static function jadwalTerbit(): ?Jadwal
     {
-        return Jadwal::terbitUntuk(TahunAjaran::query()->where('is_aktif', true)->value('id'), Semester::berdasarkanTanggal(now()));
+        $tahunAktifId = TahunAjaran::query()->where('is_aktif', true)->value('id');
+
+        if ($tahunAktifId === null) {
+            return null;
+        }
+
+        return Jadwal::terbitUntuk($tahunAktifId, Semester::berdasarkanTanggal(now()))
+            ?? Jadwal::query()
+                ->with('tahunAjaran')
+                ->where('tahun_ajaran_id', $tahunAktifId)
+                ->where('status', StatusJadwal::Terbit)
+                ->latest('diterbitkan_pada')
+                ->latest('id')
+                ->first();
+    }
+
+    public function getSubheading(): ?string
+    {
+        $jadwal = static::jadwalTerbit();
+        if ($jadwal === null) {
+            return null;
+        }
+
+        $jadwal->loadMissing('tahunAjaran');
+
+        return "Tahun Ajaran {$jadwal->tahunAjaran->nama} · Semester {$jadwal->semester->getLabel()}";
     }
 
     /**
