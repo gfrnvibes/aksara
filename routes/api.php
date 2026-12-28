@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\GuruJurnalController;
 use App\Http\Controllers\Api\V1\GuruKeuanganController;
 use App\Http\Controllers\Api\V1\GuruNilaiController;
 use App\Http\Controllers\Api\V1\GuruNotifikasiController;
+use App\Http\Controllers\Api\V1\GuruPelanggaranController;
 use App\Http\Controllers\Api\V1\GuruPerangkatController;
 use App\Http\Controllers\Api\V1\GuruPresensiController;
 use App\Http\Controllers\Api\V1\MonitoringPeranController;
@@ -64,6 +65,10 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/piket', [GuruHarianController::class, 'piketIndex']);
             Route::get('/piket/siswa', [GuruHarianController::class, 'piketSiswa']);
             Route::post('/piket', [GuruHarianController::class, 'piketStore']);
+
+            Route::get('/pelanggaran', [GuruPelanggaranController::class, 'index']);
+            Route::post('/pelanggaran', [GuruPelanggaranController::class, 'store']);
+            Route::delete('/pelanggaran/{pelanggaranSiswa}', [GuruPelanggaranController::class, 'destroy']);
 
             Route::get('/permintaan-jadwal', [GuruHarianController::class, 'permintaanJadwalIndex']);
             Route::post('/permintaan-jadwal', [GuruHarianController::class, 'permintaanJadwalStore']);
