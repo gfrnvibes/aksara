@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\JenisPenilaian;
+use App\Enums\Kurikulum;
 use App\Enums\Semester;
 use App\Http\Controllers\Controller;
 use App\Models\AnggotaOrganisasi;
 use App\Models\KegiatanIbadahSiswa;
+use App\Models\MataPelajaran;
 use App\Models\NilaiEkstrakurikuler;
 use App\Models\NilaiRapor;
 use App\Models\NotifikasiSiswa;
 use App\Models\PelanggaranSiswa;
+use App\Models\PenilaianMapel;
 use App\Models\PresensiIbadahSiswa;
 use App\Models\PresensiSiswa;
 use App\Models\PrestasiSiswa;
@@ -19,6 +23,7 @@ use App\Models\TabunganSiswa;
 use App\Models\TagihanSiswa;
 use App\Models\TahunAjaran;
 use App\Models\User;
+use App\Services\Kurikulum\KalkulatorNilaiMerdeka;
 use App\Services\Leger\SusunLeger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -175,12 +180,17 @@ class SiswaPortalController extends Controller
         ]);
     }
 
-    public function nilai(Request $request, SusunLeger $susunLeger): JsonResponse
+    public function nilai(Request $request, SusunLeger $susunLeger, KalkulatorNilaiMerdeka $kalkulator): JsonResponse
     {
         $siswa = $this->siswaAktif($request);
         $tahun = TahunAjaran::query()->where('is_aktif', true)->first();
         $semesterVal = (int) ($request->query('semester') ?: Semester::berdasarkanTanggal(now('Asia/Jakarta'))->value);
         $semester = Semester::tryFrom($semesterVal) ?? Semester::berdasarkanTanggal(now('Asia/Jakarta'));
+
+        $pakaiSumatifSas = $tahun !== null && $tahun->kurikulum !== Kurikulum::K13;
+        $labelSas = $semester === Semester::Genap ? 'SAT' : 'SAS';
+        $bobotSumatif = $tahun->bobot_sumatif ?? 50;
+        $bobotSas = $tahun->bobot_sas ?? 50;
 
         $rapor = $tahun === null ? null : Rapor::query()
             ->where('siswa_id', $siswa->id)
@@ -207,25 +217,99 @@ class SiswaPortalController extends Controller
             }
         }
 
+        $kelasId = $rapor->kelas_id ?? ($tahun !== null ? $siswa->kelasPadaTahunAjaran($tahun->id) : null) ?? $siswa->kelas_id;
+
+        $penilaianPerMapel = collect();
+        if ($tahun !== null && $kelasId !== null) {
+            $penilaianPerMapel = PenilaianMapel::query()
+                ->where('tahun_ajaran_id', $tahun->id)
+                ->where('semester', $semester)
+                ->where('kelas_id', $kelasId)
+                ->with([
+                    'mataPelajaran',
+                    'detailNilai' => fn ($q) => $q->where('siswa_id', $siswa->id),
+                ])
+                ->orderBy('nomor')
+                ->get()
+                ->groupBy('mata_pelajaran_id');
+        }
+
+        $nilaiRaporPerMapel = $rapor !== null
+            ? $rapor->nilaiRapor->keyBy('mata_pelajaran_id')
+            : collect();
+
+        $mapelIds = $nilaiRaporPerMapel->keys()
+            ->merge($penilaianPerMapel->keys())
+            ->unique()
+            ->values();
+
+        $mapelModels = $mapelIds->isEmpty()
+            ? collect()
+            : MataPelajaran::query()->whereIn('id', $mapelIds)->orderBy('urutan')->orderBy('nama')->get();
+
         $mapel = [];
-        if ($rapor !== null) {
-            foreach ($rapor->nilaiRapor->sortBy(fn (NilaiRapor $n): int => $n->mataPelajaran->urutan) as $n) {
-                $mapel[] = [
-                    'id' => $n->id,
-                    'mapel' => $n->mataPelajaran->nama,
-                    'kkm' => $n->kkm,
-                    'nilai_pengetahuan' => $n->nilai_pengetahuan,
-                    'nilai_keterampilan' => $n->nilai_keterampilan,
-                    'nilai_akhir' => $n->nilai_akhir,
-                    'sikap' => $n->sikap,
-                    'capaian_kompetensi' => $n->capaian_kompetensi,
-                ];
+        foreach ($mapelModels as $mp) {
+            /** @var NilaiRapor|null $n */
+            $n = $nilaiRaporPerMapel->get($mp->id);
+            $penilaianList = $penilaianPerMapel->get($mp->id, collect());
+
+            $sumatifItems = [];
+            $sumatifValues = [];
+            $nilaiSas = null;
+            $sasMateri = null;
+
+            foreach ($penilaianList as $penilaian) {
+                $detail = $penilaian->detailNilai->first();
+                $skor = $detail?->nilai;
+
+                if ($penilaian->jenis === JenisPenilaian::Sumatif) {
+                    $sumatifItems[] = [
+                        'nomor' => $penilaian->nomor,
+                        'label' => 'S'.$penilaian->nomor,
+                        'materi' => $penilaian->materi,
+                        'kktp' => $penilaian->kktp,
+                        'nilai' => $skor,
+                    ];
+                    if ($skor !== null) {
+                        $sumatifValues[] = $skor;
+                    }
+                } elseif ($penilaian->jenis === JenisPenilaian::Sas && $penilaian->nomor === 1) {
+                    $nilaiSas = $skor;
+                    $sasMateri = $penilaian->materi;
+                }
             }
+
+            $rataSumatif = $sumatifValues !== []
+                ? round(array_sum($sumatifValues) / count($sumatifValues), 2)
+                : null;
+
+            $nilaiAkhir = $n->nilai_akhir
+                ?? $kalkulator->hitungNilaiAkhir($rataSumatif, $nilaiSas, $bobotSumatif, $bobotSas);
+
+            $mapel[] = [
+                'id' => $n->id ?? (1_000_000 + $mp->id),
+                'mata_pelajaran_id' => $mp->id,
+                'mapel' => $mp->nama,
+                'kkm' => $n->kkm ?? $mp->kkm,
+                'nilai_pengetahuan' => $n?->nilai_pengetahuan,
+                'nilai_keterampilan' => $n?->nilai_keterampilan,
+                'rata_sumatif' => $rataSumatif,
+                'nilai_sas' => $nilaiSas,
+                'sas_materi' => $sasMateri,
+                'sumatif' => $sumatifItems,
+                'nilai_akhir' => $nilaiAkhir,
+                'sikap' => $n?->sikap,
+                'capaian_kompetensi' => $n?->capaian_kompetensi,
+            ];
         }
 
         return response()->json([
             'semester_aktif' => $semester->value,
             'semester_opsi' => collect(Semester::cases())->mapWithKeys(fn (Semester $s): array => [$s->value => $s->getLabel()])->all(),
+            'pakai_sumatif_sas' => $pakaiSumatifSas,
+            'label_sas' => $labelSas,
+            'bobot_sumatif' => $bobotSumatif,
+            'bobot_sas' => $bobotSas,
             'peringkat' => $peringkat,
             'jumlah_siswa_kelas' => $jumlahSiswaKelas,
             'jumlah' => $jumlah,

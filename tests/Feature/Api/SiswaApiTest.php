@@ -1,7 +1,10 @@
 <?php
 
+use App\Enums\JenisPenilaian;
+use App\Enums\Kurikulum;
 use App\Enums\Semester;
 use App\Models\AnggotaOrganisasi;
+use App\Models\DetailNilaiSiswa;
 use App\Models\Ekstrakurikuler;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
@@ -9,6 +12,7 @@ use App\Models\NilaiEkstrakurikuler;
 use App\Models\NilaiRapor;
 use App\Models\PelanggaranSiswa;
 use App\Models\Pengumuman;
+use App\Models\PenilaianMapel;
 use App\Models\PresensiSiswa;
 use App\Models\PrestasiSiswa;
 use App\Models\Rapor;
@@ -208,4 +212,70 @@ it('authenticates student/parent via NIS and birth date and serves all student p
         ->assertOk()
         ->assertJsonFragment(['judul' => 'Libur Awal Ramadhan'])
         ->assertJsonMissing(['judul' => 'Rapat Dewan Guru']);
+});
+
+it('returns Sumatif, SAS/SAT, and computed Nilai Akhir on /api/v1/siswa/nilai', function (): void {
+    $this->tahun->update([
+        'kurikulum' => Kurikulum::MerdekaKbc,
+        'bobot_sumatif' => 50,
+        'bobot_sas' => 50,
+    ]);
+
+    $mapel = MataPelajaran::factory()->create(['nama' => 'Ilmu Pengetahuan Alam', 'kkm' => 75, 'urutan' => 2]);
+
+    $sum1 = PenilaianMapel::query()->create([
+        'tahun_ajaran_id' => $this->tahun->id,
+        'semester' => Semester::Ganjil,
+        'kelas_id' => $this->kelas->id,
+        'mata_pelajaran_id' => $mapel->id,
+        'jenis' => JenisPenilaian::Sumatif,
+        'nomor' => 1,
+        'materi' => 'Pengukuran',
+        'kktp' => 75,
+    ]);
+    DetailNilaiSiswa::query()->create(['penilaian_mapel_id' => $sum1->id, 'siswa_id' => $this->siswa->id, 'nilai' => 80]);
+
+    $sum2 = PenilaianMapel::query()->create([
+        'tahun_ajaran_id' => $this->tahun->id,
+        'semester' => Semester::Ganjil,
+        'kelas_id' => $this->kelas->id,
+        'mata_pelajaran_id' => $mapel->id,
+        'jenis' => JenisPenilaian::Sumatif,
+        'nomor' => 2,
+        'materi' => 'Zat dan Perubahannya',
+        'kktp' => 75,
+    ]);
+    DetailNilaiSiswa::query()->create(['penilaian_mapel_id' => $sum2->id, 'siswa_id' => $this->siswa->id, 'nilai' => 90]);
+
+    $sas = PenilaianMapel::query()->create([
+        'tahun_ajaran_id' => $this->tahun->id,
+        'semester' => Semester::Ganjil,
+        'kelas_id' => $this->kelas->id,
+        'mata_pelajaran_id' => $mapel->id,
+        'jenis' => JenisPenilaian::Sas,
+        'nomor' => 1,
+        'materi' => 'Ujian Semester Ganjil',
+    ]);
+    DetailNilaiSiswa::query()->create(['penilaian_mapel_id' => $sas->id, 'siswa_id' => $this->siswa->id, 'nilai' => 75]);
+
+    $login = $this->postJson('/api/v1/auth/login-siswa', [
+        'nis' => '260001',
+        'password' => '2013-05-17',
+    ])->assertOk();
+
+    $token = $login->json('token');
+
+    $this->withToken($token)->getJson('/api/v1/siswa/nilai?semester=1')
+        ->assertOk()
+        ->assertJsonPath('pakai_sumatif_sas', true)
+        ->assertJsonPath('label_sas', 'SAS')
+        ->assertJsonPath('mapel.0.mapel', 'Ilmu Pengetahuan Alam')
+        ->assertJsonPath('mapel.0.rata_sumatif', 85)
+        ->assertJsonPath('mapel.0.nilai_sas', 75)
+        ->assertJsonPath('mapel.0.nilai_akhir', 80)
+        ->assertJsonCount(2, 'mapel.0.sumatif');
+
+    $this->withToken($token)->getJson('/api/v1/siswa/nilai?semester=2')
+        ->assertOk()
+        ->assertJsonPath('label_sas', 'SAT');
 });
