@@ -10,7 +10,6 @@ use App\Models\AlurTujuanPembelajaran;
 use App\Models\EdmEvaluasi;
 use App\Models\EdmIndikator;
 use App\Models\Gtk;
-use App\Models\JurnalMengajar;
 use App\Models\KegiatanIbadahSiswa;
 use App\Models\PelanggaranSiswa;
 use App\Models\PerangkatAjar;
@@ -191,7 +190,7 @@ class MonitoringPeranController extends Controller
             'jurnal_hari_ini' => $jurnalCounts,
             'rapor' => [
                 'total' => (clone $raporQuery)->count(),
-                'terkunci' => (clone $raporQuery)->where('terkunci', true)->count(),
+                'terkunci' => (clone $raporQuery)->whereNotNull('presensi_dikunci_at')->count(),
             ],
         ]);
     }
@@ -216,10 +215,10 @@ class MonitoringPeranController extends Controller
             ->map(fn (PelanggaranSiswa $p): array => [
                 'id' => $p->id,
                 'tanggal' => $p->tanggal->format('Y-m-d'),
-                'siswa' => $p->siswa?->nama_lengkap ?? '-',
-                'kelas' => $p->siswa?->kelas?->nama ?? '-',
+                'siswa' => $p->siswa->nama_lengkap,
+                'kelas' => $p->siswa->kelas->nama ?? '-',
                 'kategori' => $p->kategori,
-                'uraian' => $p->uraian,
+                'uraian' => $p->pelanggaran,
                 'poin' => (int) $p->poin,
             ])
             ->values()
@@ -255,7 +254,7 @@ class MonitoringPeranController extends Controller
         $tahun = TahunAjaran::query()->where('is_aktif', true)->first();
 
         $suratMasuk = SuratMasuk::query()
-            ->orderByDesc('tanggal_terima')
+            ->orderByDesc('tanggal_diterima')
             ->orderByDesc('id')
             ->limit(5)
             ->get()
@@ -264,7 +263,7 @@ class MonitoringPeranController extends Controller
                 'arah' => 'Masuk',
                 'nomor' => $s->nomor_surat,
                 'perihal' => $s->perihal,
-                'tanggal' => $s->tanggal_terima?->format('Y-m-d') ?? '-',
+                'tanggal' => $s->tanggal_diterima->format('Y-m-d'),
             ]);
 
         $suratKeluar = SuratKeluar::query()
@@ -292,7 +291,7 @@ class MonitoringPeranController extends Controller
             'ringkasan' => [
                 'siswa_aktif' => Siswa::query()->aktif()->count(),
                 'gtk_aktif' => Gtk::query()->aktif()->count(),
-                'surat_masuk_bulan_ini' => SuratMasuk::query()->whereDate('tanggal_terima', '>=', $awalBulan)->count(),
+                'surat_masuk_bulan_ini' => SuratMasuk::query()->whereDate('tanggal_diterima', '>=', $awalBulan)->count(),
                 'surat_keluar_bulan_ini' => SuratKeluar::query()->whereDate('tanggal', '>=', $awalBulan)->count(),
                 'ppdb_total' => (clone $ppdbQuery)->count(),
                 'ppdb_diterima' => (clone $ppdbQuery)->where('status', StatusPpdb::Diterima)->count(),
@@ -312,8 +311,12 @@ class MonitoringPeranController extends Controller
             ->first();
 
         $indikator = $edm !== null
-            ? EdmIndikator::query()->where('edm_evaluasi_id', $edm->id)->get(['skor'])
+            ? EdmIndikator::query()->where('edm_evaluasi_id', $edm->id)->get(['skor_final', 'skor_saran'])
             : collect();
+
+        $skorTerisi = $indikator
+            ->map(fn (EdmIndikator $i): ?int => $i->skor_final ?? $i->skor_saran)
+            ->filter(fn (?int $v): bool => $v !== null);
 
         $dokumen = AkreditasiDokumen::query()
             ->when($tahun !== null, fn ($q) => $q->where('tahun_ajaran_id', $tahun->id))
@@ -323,10 +326,10 @@ class MonitoringPeranController extends Controller
 
         return response()->json([
             'edm' => [
-                'judul' => $edm?->judul ?? 'Belum ada evaluasi EDM',
-                'status' => $edm?->status ?? '-',
+                'judul' => $edm->judul ?? 'Belum ada evaluasi EDM',
+                'status' => $edm->status ?? '-',
                 'total_indikator' => $indikator->count(),
-                'rata_skor' => $indikator->isNotEmpty() ? round((float) $indikator->avg('skor'), 2) : null,
+                'rata_skor' => $skorTerisi->isNotEmpty() ? round((float) $skorTerisi->avg(), 2) : null,
             ],
             'dokumen_rekap' => [
                 'final' => $dokumen->where('status', 'final')->count(),
