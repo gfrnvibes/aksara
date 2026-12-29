@@ -6,9 +6,9 @@ use App\Enums\JenisGtk;
 use App\Enums\JenisKelamin;
 use App\Enums\StatusKepegawaian;
 use App\Models\Gtk;
-use Database\Seeders\GuruAtTaufiqSeeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use OpenSpout\Reader\XLSX\Reader;
 
 class SinkronisasiEmisGtk
@@ -98,7 +98,7 @@ class SinkronisasiEmisGtk
             if (filled($g->nik)) {
                 $byNik[trim((string) $g->nik)] = $g;
             }
-            $byNama[GuruAtTaufiqSeeder::kunciNama($g->nama)] = $g;
+            $byNama[static::kunciNama($g->nama)] = $g;
         }
 
         $baru = [];
@@ -109,7 +109,7 @@ class SinkronisasiEmisGtk
             $gtk = ($item['nuptk'] !== null ? ($byNuptk[$item['nuptk']] ?? null) : null)
                 ?? ($item['nip'] !== null ? ($byNip[$item['nip']] ?? null) : null)
                 ?? ($item['nik'] !== null ? ($byNik[$item['nik']] ?? null) : null)
-                ?? ($byNama[GuruAtTaufiqSeeder::kunciNama($item['nama'])] ?? null);
+                ?? ($byNama[static::kunciNama($item['nama'])] ?? null);
 
             if (! $gtk instanceof Gtk) {
                 $baru[] = $item;
@@ -446,5 +446,21 @@ class SinkronisasiEmisGtk
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Normalisasi nama GTK untuk pencocokan data EMIS:
+     * abaikan gelar depan/belakang (dengan atau tanpa koma), spasi, tanda baca, serta variasi ejaan f/p dan q/k.
+     */
+    public static function kunciNama(string $nama): string
+    {
+        return Str::of($nama)
+            ->before(',')
+            ->replaceMatches('/^(ust|ustadz|ustadzah|hj?|drs?|dra|prof)\.?\s+/i', '')
+            ->replaceMatches('/\s+(s\.?\s*pd\.?\s*i?|s\.?\s*kom|s\.?\s*ag|s\.?\s*e|s\.?\s*h|s\.?\s*si|m\.?\s*pd\.?\s*i?|m\.?\s*ag|m\.?\s*kom)\.?$/i', '')
+            ->lower()
+            ->replace(['f', 'q'], ['p', 'k'])
+            ->replaceMatches('/[^a-z0-9]+/', '')
+            ->toString();
     }
 }

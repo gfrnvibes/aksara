@@ -18,7 +18,6 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoleSeeder::class,
             MasterDataSeeder::class,
-            // GuruAtTaufiqSeeder::class,
         ]);
 
         User::query()->firstOrCreate(
