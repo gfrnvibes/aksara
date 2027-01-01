@@ -11,7 +11,6 @@
             <div class="alamat">{{ $kop['alamat'] }}</div>
 
 @endif
-        <div class="alamat">{{ $kop['wilayah'] ?? '' }}</div>
     </div>
 
 @else
@@ -53,13 +52,14 @@
 @if (filled($kop['alamat']))<div style="white-space: pre-line;">{{ $kop['alamat'] }}</div>
 @endif
 
-@if (filled($kop['wilayah']))<div>{{ $kop['wilayah'] }}</div>
-@endif
-
-@if (filled($kop['telepon']) || filled($kop['email']))<div>{{ filled($kop['telepon']) ? 'Telp. '.$kop['telepon'] : '' }}{{ filled($kop['telepon']) && filled($kop['email']) ? ' · ' : '' }}{{ $kop['email'] }}</div>
-@endif
-
-@if (filled($kop['website']))<div>{{ $kop['website'] }}</div>
+@php
+    $kontak = array_values(array_filter([
+        filled($kop['telepon']) ? 'Telp. '.$kop['telepon'] : null,
+        filled($kop['email']) ? $kop['email'] : null,
+        filled($kop['website']) ? $kop['website'] : null,
+    ]));
+@endphp
+@if ($kontak !== [])<div>{{ implode(' · ', $kontak) }}</div>
 @endif
 
 @if (filled($kop['npsn']) || filled($kop['nsm']))<div>{{ filled($kop['npsn']) ? 'NPSN: '.$kop['npsn'] : '' }}{{ filled($kop['npsn']) && filled($kop['nsm']) ? ' · ' : '' }}{{ filled($kop['nsm']) ? 'NSM: '.$kop['nsm'] : '' }}</div>

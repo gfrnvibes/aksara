@@ -38,15 +38,18 @@ class MasterDataSeeder extends Seeder
                 'Bahasa Arab' => 'BAHAR',
                 'Pendidikan Pancasila dan Kewarganegaraan' => 'PPKN',
                 'Bahasa Indonesia' => 'BIND',
-                'Matematika' => 'MATEMATIKA',
+                'Matematika' => 'MTK',
                 'Ilmu Pengetahuan Alam' => 'IPA',
                 'Ilmu Pengetahuan Sosial' => 'IPS',
                 'Bahasa Inggris' => 'BING',
+                'Informatika' => 'INF',
             ],
             KelompokMapel::B->value => [
                 'Seni Budaya' => 'SENI',
                 'Pendidikan Jasmani, Olahraga dan Kesehatan' => 'PJOK',
                 'Prakarya' => 'PRAKARYA',
+                'Bahasa Sunda' => 'BASUN',
+                'Tahfidz' => 'TAHFIDZ',
             ],
         ];
 
