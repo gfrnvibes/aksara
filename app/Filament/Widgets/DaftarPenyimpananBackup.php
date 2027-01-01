@@ -27,7 +27,7 @@ class DaftarPenyimpananBackup extends TableWidget
 
     public static function canView(): bool
     {
-        return BackupData::canAccess();
+        return ! config('app.demo') && BackupData::canAccess();
     }
 
     public function table(Table $table): Table

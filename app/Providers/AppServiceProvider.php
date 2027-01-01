@@ -74,6 +74,18 @@ class AppServiceProvider extends ServiceProvider
             scopes: [ListAkreditasiDokumens::class, EditAkreditasiDokumen::class],
         );
 
+        if (config('app.demo')) {
+            FilamentView::registerRenderHook(
+                PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
+                fn () => view('filament.components.demo-login-box'),
+            );
+
+            FilamentView::registerRenderHook(
+                PanelsRenderHook::CONTENT_START,
+                fn () => view('filament.components.demo-banner'),
+            );
+        }
+
         TextColumn::configureUsing(function (TextColumn $column): void {
             $name = $column->getName();
             if (

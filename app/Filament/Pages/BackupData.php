@@ -185,6 +185,10 @@ class BackupData extends Page implements HasTable
 
     public static function canRestore(): bool
     {
+        if (config('app.demo')) {
+            return false;
+        }
+
         $user = Filament::auth()->user();
 
         return $user instanceof User && static::canAccess() && $user->hasRole(config('filament-shield.super_admin.name'));

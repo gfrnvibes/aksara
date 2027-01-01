@@ -46,7 +46,7 @@ class PenyimpananBackupResource extends Resource
 
     public static function canAccess(): bool
     {
-        return BackupData::canAccess();
+        return ! config('app.demo') && BackupData::canAccess();
     }
 
     public static function form(Schema $schema): Schema

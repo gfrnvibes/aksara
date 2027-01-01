@@ -21,6 +21,13 @@ Schedule::command('aksara:bersihkan-foto-presensi')->monthlyOn(1, '03:00')->time
 Schedule::command('aksara:notifikasi-pagi-guru')->dailyAt('06:15')->timezone('Asia/Jakarta')->withoutOverlapping(30);
 Schedule::command('aksara:auto-alfa-presensi')->dailyAt('16:30')->timezone('Asia/Jakarta')->withoutOverlapping(30);
 
+if (config('app.demo')) {
+    Schedule::command('aksara:reset-demo --force')
+        ->dailyAt('03:00')
+        ->timezone('Asia/Jakarta')
+        ->withoutOverlapping(30);
+}
+
 if (config('queue.run_via_scheduler')) {
     Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=1')
         ->everyMinute()
