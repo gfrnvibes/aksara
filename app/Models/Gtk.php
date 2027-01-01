@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * A teacher or member of staff (Guru dan Tenaga Kependidikan), mirroring the data kept in EMIS GTK.
@@ -26,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int|null $user_id The login account that opens the teacher panel.
  * @property string $nama Full name with academic titles, as printed on documents.
+ * @property string|null $foto
  * @property int|null $nomor_kode The teacher's number in the timetable codes (13 → "13", "13 A").
  * @property string|null $nip
  * @property string|null $nuptk
@@ -65,6 +67,28 @@ class Gtk extends Model implements ProvidesActivityTitle, TerlindungDariHapus
     use HasFactory;
 
     use MenolakHapusSaatDipakai;
+
+    public static function diskFoto(): string
+    {
+        if (filled(config('filesystems.disks.r2.bucket'))) {
+            return 'r2';
+        }
+
+        return 'public';
+    }
+
+    public function fotoUrl(): ?string
+    {
+        if (blank($this->foto)) {
+            return null;
+        }
+
+        $storage = Storage::disk(static::diskFoto());
+
+        return $storage->providesTemporaryUrls()
+            ? $storage->temporaryUrl($this->foto, now()->addHours(2))
+            : $storage->url($this->foto);
+    }
 
     /**
      * Get the attributes that should be cast.

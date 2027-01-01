@@ -18,6 +18,7 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
@@ -87,7 +88,17 @@ class GtkResource extends Resource
                                             ->label('Nama Lengkap dengan Gelar')
                                             ->placeholder('Siti Aminah, S.Pd.')
                                             ->required()
-                                            ->maxLength(255)
+                                            ->maxLength(255),
+                                        FileUpload::make('foto')
+                                            ->label('Foto GTK / Guru')
+                                            ->image()
+                                            ->disk(fn (): string => Gtk::diskFoto())
+                                            ->directory('foto-gtk')
+                                            ->visibility(fn (): string => Gtk::diskFoto() === 'r2' ? 'private' : 'public')
+                                            ->imageEditor()
+                                            ->imageAspectRatio('4:5')
+                                            ->maxSize(2048)
+                                            ->helperText('Rasio foto 4:5 (potret) untuk kartu guru di landing page. Maksimal 2 MB.')
                                             ->columnSpanFull(),
                                         Select::make('jenis_kelamin')
                                             ->options(JenisKelamin::class)

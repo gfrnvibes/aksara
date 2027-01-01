@@ -17,14 +17,15 @@ use App\Http\Controllers\CetakUjianController;
 use App\Http\Controllers\GaleriKomentarController;
 use App\Http\Controllers\GaleriPublikController;
 use App\Http\Controllers\KeuanganController;
-use App\Http\Controllers\LandingPageController;
+use App\Http\Controllers\LandingPageV2Controller;
 use App\Http\Controllers\PerpustakaanPublikController;
 use App\Http\Controllers\PpdbController;
 use App\Http\Controllers\UnduhBackupController;
 use App\Http\Controllers\UnduhFotoPresensiController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', LandingPageController::class)->name('home');
+Route::get('/', LandingPageV2Controller::class)->name('home');
+Route::permanentRedirect('/profil-v2', '/');
 Route::get('/galeri', GaleriPublikController::class)->name('galeri.index');
 Route::post('/galeri/{galeri}/komentar', [GaleriKomentarController::class, 'store'])->middleware('throttle:10,1')->name('galeri.komentar.store');
 Route::get('/perpustakaan', [PerpustakaanPublikController::class, 'index'])->name('perpustakaan.index');
