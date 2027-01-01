@@ -42,13 +42,13 @@ RUN npm run build
 FROM php-base
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl gnupg ca-certificates lsb-release \
+    && apt-get install -y --no-install-recommends gnupg ca-certificates lsb-release \
     && install -d /usr/share/postgresql-common/pgdg \
     && curl -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc --fail https://www.postgresql.org/media/keys/ACCC4CF8.asc \
     && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
     && apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client-18 \
-    && apt-get purge -y --auto-remove curl gnupg lsb-release \
+    && apt-get purge -y --auto-remove gnupg lsb-release \
     && rm -rf /var/lib/apt/lists/*
 
 ENV PHP_OPCACHE_ENABLE=1 \
