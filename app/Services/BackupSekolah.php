@@ -19,6 +19,7 @@ class BackupSekolah
 {
     public function mulai(BackupType $jenis, string $sumber, ?int $userId = null): string
     {
+        PenyimpananBackupManager::terapkanKeKonfigurasi();
         $batch = (string) Str::uuid();
         $disks = FilamentSpatieLaravelBackup::getDisks();
         if ($disks === []) {
@@ -39,6 +40,7 @@ class BackupSekolah
 
     public function jalankan(string $batch): void
     {
+        PenyimpananBackupManager::terapkanKeKonfigurasi();
         if (File::exists(storage_path('framework/restore-in-progress'))) {
             $this->gagal($batch, 'Restore sedang berjalan. Backup dibatalkan.');
 
@@ -82,7 +84,7 @@ class BackupSekolah
         $filename = $riwayat->jenis.'-'.now()->format('Y-m-d-H-i-s').'-'.$riwayat->batch.'.zip';
         $path = $config->backup->name.'/'.$config->backup->destination->filenamePrefix.$filename;
 
-        if ($riwayat->disk === 'google') {
+        if (config("filesystems.disks.{$riwayat->disk}.driver") === 'google') {
             Storage::disk($riwayat->disk)->makeDirectory($config->backup->name);
         }
 

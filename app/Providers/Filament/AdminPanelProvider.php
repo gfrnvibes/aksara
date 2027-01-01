@@ -108,10 +108,7 @@ class AdminPanelProvider extends PanelProvider
                 FilamentEditProfilePlugin::make()
                     ->slug('profil')
                     ->setTitle('Profil Saya')
-                    ->setNavigationLabel('Profil Saya')
-                    ->setNavigationGroup('Pengaturan')
-                    ->setIcon('heroicon-o-user-circle')
-                    ->setSort(5)
+                    ->shouldRegisterNavigation(false)
                     ->shouldShowAvatarForm(
                         value: true,
                         directory: 'avatars',

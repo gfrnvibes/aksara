@@ -15,6 +15,7 @@ use App\Models\TransaksiKeuangan;
 use App\Policies\ActivityPolicy;
 use App\Policies\RolePolicy;
 use App\Services\Notifikasi\NotifikasiAktivitasSiswa;
+use App\Services\PenyimpananBackupManager;
 use App\Support\WindowsPostgreSqlDumper;
 use Carbon\CarbonImmutable;
 use Filament\Support\Facades\FilamentView;
@@ -88,6 +89,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->registerGoogleDriveDisk();
+        PenyimpananBackupManager::terapkanKeKonfigurasi();
         $this->registerPostgreSqlDumper();
         $this->registerNotifikasiSiswaListeners();
 

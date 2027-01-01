@@ -43,6 +43,10 @@ return [
                 'exclude' => [
                     storage_path('app/private/livewire-tmp'),
                     storage_path('app/private/'.env('BACKUP_NAME', 'buku-induk')),
+                    storage_path('app/private/perpustakaan'),
+                    storage_path('app/private/temp-exports'),
+                    storage_path('app/private/filament-import'),
+                    storage_path('app/private/restore-uploads'),
                     storage_path('app/backup-temp'),
                     storage_path('app/restore-temp'),
                 ],

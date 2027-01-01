@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Widgets\DaftarPenyimpananBackup;
 use App\Filament\Widgets\RiwayatRestore;
 use App\Filament\Widgets\StatusBackup;
 use App\Jobs\BuatBackup;
@@ -10,10 +11,12 @@ use App\Models\RiwayatBackup;
 use App\Models\User;
 use App\Services\BackupSekolah;
 use App\Services\CatatanRestore;
+use App\Services\PenyimpananBackupManager;
 use App\Services\RestoreBackup;
 use App\Support\PemantauanBackup;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
@@ -22,6 +25,9 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Components\Livewire;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -98,7 +104,25 @@ class BackupData extends Page implements HasTable
     {
         return $schema->components([
             View::make('filament.pages.partials.restore-progress-banner'),
-            EmbeddedTable::make(),
+            Tabs::make('backup_tabs')
+                ->contained(false)
+                ->tabs([
+                    Tab::make('Backup')
+                        ->icon(Heroicon::OutlinedCircleStack)
+                        ->schema([
+                            EmbeddedTable::make(),
+                        ]),
+                    Tab::make('Penyimpanan Eksternal')
+                        ->icon(Heroicon::OutlinedCloudArrowUp)
+                        ->schema([
+                            Livewire::make(DaftarPenyimpananBackup::class),
+                        ]),
+                    Tab::make('Riwayat Restore')
+                        ->icon(Heroicon::OutlinedClock)
+                        ->schema([
+                            Livewire::make(RiwayatRestore::class),
+                        ]),
+                ]),
         ]);
     }
 
@@ -168,14 +192,14 @@ class BackupData extends Page implements HasTable
 
     protected function getFooterWidgets(): array
     {
-        return [RiwayatRestore::class];
+        return [];
     }
 
     protected function getHeaderActions(): array
     {
         return [
             Action::make('buatBackup')
-                ->label('Buat Backup Sekarang')
+                ->label('Buat Backup')
                 ->icon(Heroicon::Plus)
                 ->modalHeading('Buat Backup Sekarang')
                 ->modalDescription('Setiap tujuan penyimpanan dicatat di tabel, termasuk jika backup gagal. Proses dimulai setelah permintaan ini selesai.')
@@ -198,7 +222,7 @@ class BackupData extends Page implements HasTable
                         BuatBackup::dispatch($batch)->onConnection(config('backup.queue_connection'));
                     } catch (Throwable $exception) {
                         $backup->gagal($batch, $exception->getMessage());
-                        Notification::make()->title('Backup gagal dimulai')->body('Lihat kolom kesalahan pada tabel.')->danger()->send();
+                        Notification::make()->title('Backup gagal dimulai')->body($backup->pesanKesalahan($exception->getMessage()))->danger()->send();
 
                         return;
                     }
@@ -211,69 +235,73 @@ class BackupData extends Page implements HasTable
                         ->success()
                         ->send();
                 }),
-            Action::make('restoreUnggah')
-                ->label('Restore dari File')
-                ->icon(Heroicon::ArrowUpTray)
-                ->color('warning')
-                ->visible(fn (): bool => static::canRestore())
-                ->modalHeading('Restore data dari file backup?')
-                ->modalDescription('Unggah arsip .zip hasil backup Aksara. Data saat ini akan diganti setelah backup pengaman dibuat dan aplikasi masuk maintenance sementara. Akun serta password mengikuti backup; Anda mungkin perlu login ulang.')
-                ->modalSubmitActionLabel('Restore sekarang')
-                ->schema([
-                    FileUpload::make('arsip')
-                        ->label('File arsip backup (.zip)')
-                        ->disk('local')
-                        ->directory(RestoreBackup::DIREKTORI_UNGGAH)
-                        ->visibility('private')
-                        ->acceptedFileTypes(['application/zip', 'application/x-zip-compressed', 'multipart/x-zip', 'application/x-zip'])
-                        ->maxSize(2097152)
-                        ->required(),
-                    Toggle::make('files')
-                        ->label('Pulihkan foto/file siswa juga')
-                        ->helperText('Aktifkan hanya jika arsip ZIP merupakan backup lengkap dan Anda ingin mengganti foto/file siswa.')
-                        ->default(false),
-                    TextInput::make('password_arsip')
-                        ->label('Password arsip (opsional)')
-                        ->password()
-                        ->helperText('Kosongkan jika arsip tidak berpassword atau memakai password backup server ini.')
-                        ->dehydrated(fn (?string $state): bool => filled($state)),
-                    TextInput::make('konfirmasi')
-                        ->label('Ketik RESTORE untuk melanjutkan')
-                        ->required()
-                        ->rules(['in:RESTORE']),
-                    TextInput::make('password')
-                        ->label('Password akun Anda')
-                        ->password()
-                        ->required()
-                        ->currentPassword(guard: Filament::getAuthGuard())
-                        ->dehydrated(false),
-                ])
-                ->action(function (array $data): void {
-                    static::jadwalkanRestore(
-                        RestoreBackup::DISK_UNGGAH,
-                        (string) $data['arsip'],
-                        (bool) ($data['files'] ?? false),
-                        $data['password_arsip'] ?? null,
-                    );
-                }),
-            Action::make('bersihkan')
-                ->label('Bersihkan Backup Lama')
-                ->icon(Heroicon::Sparkles)
-                ->color('gray')
-                ->requiresConfirmation()
-                ->modalDescription('Backup lama dihapus sesuai aturan masa simpan (semua backup 7 hari terakhir, lalu harian, mingguan, bulanan, dan tahunan). Backup terbaru tidak pernah dihapus.')
-                ->action(function (): void {
-                    Artisan::queue('backup:clean')->onConnection(config('backup.queue_connection'));
+            ActionGroup::make([
+                Action::make('restoreUnggah')
+                    ->label('Restore dari File')
+                    ->icon(Heroicon::ArrowUpTray)
+                    ->color('warning')
+                    ->visible(fn (): bool => static::canRestore())
+                    ->modalHeading('Restore data dari file backup?')
+                    ->modalDescription('Unggah arsip .zip hasil backup Aksara. Data saat ini akan diganti setelah backup pengaman dibuat dan aplikasi masuk maintenance sementara. Akun serta password mengikuti backup; Anda mungkin perlu login ulang.')
+                    ->modalSubmitActionLabel('Restore sekarang')
+                    ->schema([
+                        FileUpload::make('arsip')
+                            ->label('File arsip backup (.zip)')
+                            ->disk('local')
+                            ->directory(RestoreBackup::DIREKTORI_UNGGAH)
+                            ->visibility('private')
+                            ->acceptedFileTypes(['application/zip', 'application/x-zip-compressed', 'multipart/x-zip', 'application/x-zip'])
+                            ->maxSize(2097152)
+                            ->required(),
+                        Toggle::make('files')
+                            ->label('Pulihkan foto/file siswa juga')
+                            ->helperText('Aktifkan hanya jika arsip ZIP merupakan backup lengkap dan Anda ingin mengganti foto/file siswa.')
+                            ->default(false),
+                        TextInput::make('password_arsip')
+                            ->label('Password arsip (opsional)')
+                            ->password()
+                            ->helperText('Kosongkan jika arsip tidak berpassword atau memakai password backup server ini.')
+                            ->dehydrated(fn (?string $state): bool => filled($state)),
+                        TextInput::make('konfirmasi')
+                            ->label('Ketik RESTORE untuk melanjutkan')
+                            ->required()
+                            ->rules(['in:RESTORE']),
+                        TextInput::make('password')
+                            ->label('Password akun Anda')
+                            ->password()
+                            ->required()
+                            ->currentPassword(guard: Filament::getAuthGuard())
+                            ->dehydrated(false),
+                    ])
+                    ->action(function (array $data): void {
+                        static::jadwalkanRestore(
+                            RestoreBackup::DISK_UNGGAH,
+                            (string) $data['arsip'],
+                            (bool) ($data['files'] ?? false),
+                            $data['password_arsip'] ?? null,
+                        );
+                    }),
+                Action::make('bersihkan')
+                    ->label('Bersihkan Backup Lama')
+                    ->icon(Heroicon::Sparkles)
+                    ->requiresConfirmation()
+                    ->modalDescription('Backup lama dihapus sesuai aturan masa simpan (semua backup 7 hari terakhir, lalu harian, mingguan, bulanan, dan tahunan). Backup terbaru tidak pernah dihapus.')
+                    ->action(function (): void {
+                        Artisan::queue('backup:clean')->onConnection(config('backup.queue_connection'));
 
-                    Notification::make()->title('Pembersihan backup lama sedang diproses')->success()->send();
-                }),
-            Action::make('muatUlang')
-                ->label('Muat Ulang')
-                ->icon(Heroicon::ArrowPath)
+                        Notification::make()->title('Pembersihan backup lama sedang diproses')->success()->send();
+                    }),
+                Action::make('muatUlang')
+                    ->label('Muat Ulang')
+                    ->icon(Heroicon::ArrowPath)
+                    ->action(function (): void {
+                        PemantauanBackup::clearBackupDestinationCaches();
+                    }),
+            ])
+                ->label('Lainnya')
+                ->icon(Heroicon::OutlinedEllipsisVertical)
                 ->color('gray')
-                ->action(function (): void {
-                    PemantauanBackup::clearBackupDestinationCaches();
-                }),
+                ->button(),
         ];
     }
 
@@ -306,15 +334,9 @@ class BackupData extends Page implements HasTable
                     ->formatStateUsing(fn (string $state): string => ucfirst($state))
                     ->color(fn (string $state): string => match ($state) {
                         'berhasil' => 'success', 'gagal' => 'danger', 'diproses' => 'info', default => 'warning',
-                    }),
+                    })
+                    ->tooltip(fn (array $record): ?string => $record['error']),
                 TextColumn::make('source')->label('Pemicu'),
-                TextColumn::make('error')
-                    ->label('Kesalahan')
-                    ->placeholder('—')
-                    ->wrap()
-                    ->limit(160)
-                    ->tooltip(fn (array $record): ?string => $record['error'])
-                    ->color('danger'),
                 TextColumn::make('path')
                     ->label('File')
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -383,6 +405,11 @@ class BackupData extends Page implements HasTable
 
     public static function labelDisk(string $disk): string
     {
+        $labelDinamis = PenyimpananBackupManager::labelUntuk($disk);
+        if ($labelDinamis !== null) {
+            return $labelDinamis;
+        }
+
         return match ($disk) {
             'local' => 'Server (lokal)',
             'google' => 'Google Drive',
